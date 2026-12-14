@@ -54,6 +54,8 @@ class Row:
     quantity: int
     revenue: float
     status: str
+    rider_id: str|None
+    locked: bool
     delivery_label: str      # e.g. "Delivered"
     delivery_tone: str       # pill colour
     payment_label: str       # e.g. "20 KES short"
@@ -120,7 +122,8 @@ def _to_rows(raw: list[dict], user: User) -> list[Row]:
             driver=r["rider_name"] or "—", customer=r["customer"], phone=r["phone"],
             paid_by=_paid_by(r), product=r["item"],
             quantity=r["quantity"], revenue=float(r["revenue"]),
-            status=r["status"],
+            status=r["status"], rider_id=r["rider_id"],
+            locked=r["status"] in ("delivered", "part_delivered", "returned"),
             delivery_label=DELIVERY_LABELS.get(r["status"], r["status"]),
             delivery_tone=DELIVERY_TONE.get(r["status"], "gray"),
             payment_label=r["payment_label"],
@@ -187,6 +190,12 @@ def change_quantity(user: User, order_id: str, good_id: str, quantity: int,
         return False
     rows = supabase.update(user.token, "order_lines", {"quantity": quantity},
                            {"order_id": order_id, "good_id": good_id}, "order_id", reason=reason)
+    return bool(rows)
+
+def change_rider(user: User, order_id: str, rider_id: str, reason: str | None = None) -> bool:
+    """Driver dropdown (admins): move an order to another rider. False = not allowed."""
+    rows = supabase.update(user.token, "orders", {"rider_id": rider_id}, {"order_id": order_id},
+                           "order_id", reason=reason or None)
     return bool(rows)
 
 

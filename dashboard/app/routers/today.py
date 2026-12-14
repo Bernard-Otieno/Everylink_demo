@@ -64,6 +64,21 @@ def change_quantity(request: Request, order_id: str, good_id: str = Form(...),
         flash(request, str(e), "error")
     return _back(date)
 
+@router.post("/today/orders/{order_id}/rider", dependencies=[Depends(check_csrf)])
+def change_rider(request: Request, order_id: str, rider_id: str = Form(...), date: str = Form(...),
+                 reason: str = Form(""), user: User = Depends(require_admin)):
+    """Driver dropdown (admins only)."""
+    try:
+        if svc.change_rider(user, order_id, rider_id, reason):
+            flash(request, f"{order_id} moved to another rider.", "ok")
+        else:
+            flash(request, "That order can't be moved. Ask an admin.", "error")
+    except SupabaseError as e:
+        flash(request, str(e), "error")
+    return _back(date)
+
+
+
 @router.post("/today/orders/{order_id}/status", dependencies=[Depends(check_csrf)])
 def change_status(request: Request, order_id: str, status: str = Form(...), date: str = Form(...),
                   reason: str = Form(""), user: User = Depends(require_admin)):
