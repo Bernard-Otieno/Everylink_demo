@@ -90,5 +90,14 @@ class SupabaseClient:
             raise SupabaseError(_message(r))
         return r.json()
 
+    def insert(self, token: str, table: str, values: dict, returning: str,
+               reason: str | None = None) -> list[dict]:
+        """Adds one row and returns it. The database rules decide if it is allowed."""
+        h = self._headers(token, reason) | {"Prefer": "return=representation"}
+        r = self.http.post(f"{self.url}/rest/v1/{table}", headers=h, params={"select": returning}, json=values)
+        if r.status_code >= 400:
+            raise SupabaseError(_message(r))
+        return r.json()
+
 
 supabase = SupabaseClient()

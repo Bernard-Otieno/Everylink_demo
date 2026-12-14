@@ -6,9 +6,8 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import check_settings
 from .routers import auth
-from .routers import auth, stats, today
+from .routers import auth, stats, today, stock
 from .services.security import setup_security
-from .routers import auth, today
 
 check_settings()
 
@@ -21,3 +20,4 @@ app.include_router(auth.router)
 app.include_router(today.router)
 app.include_router(today.router)
 app.include_router(stats.router)
+app.include_router(stock.router)

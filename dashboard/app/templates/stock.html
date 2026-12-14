@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Stock · Everylink{% endblock %}
+{% block body %}
+{% set nav = view.nav %}
+{% set active = "stock" %}
+{% set a = view.alerts %}
+<div class="app">
+
+  {% include "_sidebar.html" %}
+
+  <main class="main">
+    <header class="topbar">
+      <label class="search">
+        {{ icon('search', 16) }}
+        <input type="search" id="row-search" placeholder="Search keywords" aria-label="Search items">
+      </label>
+      <div class="topbar-right">
+        <div class="dates">
+          <div class="date-line"><span>Today</span><span>{{ today.strftime('%Y.%m.%d.') }}</span></div>
+          <div class="date-line"><span>Latest update</span><span>{{ now.strftime('%Y.%m.%d.') }}</span></div>
+        </div>
+        <div class="hub">
+          <div class="hub-dot" aria-hidden="true"></div>
+          <div><p class="hub-name">Kilgoris hub</p><p class="hub-team">Field team</p></div>
+          {{ icon('down', 20) }}
+        </div>
+      </div>
+    </header>
+
+    {# ---------------------------------------------------------------- title + admin buttons #}
+    <section class="title-row">
+      <h1>Stock</h1>
+      {% if user.is_admin %}
+      <div class="title-actions">
+        <details class="pop right">
+          <summary class="btn white">{{ icon('stock', 16) }}Adjust stock</summary>
+          <form class="pop-panel wide" method="post" action="/stock/adjust">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <p class="pop-title">Adjust stock</p>
+            <p class="hint">After a count: + for found, − for lost or damaged.</p>
+            <label>Item
+              <select name="good_id" required>
+                {% for g in view.goods %}<option value="{{ g.good_id }}">{{ g.item }}</option>{% endfor %}
+              </select></label>
+            <label>Change <input type="number" name="change" step="1" placeholder="e.g. -2" required></label>
+            <label>Reason <input type="text" name="reason" maxlength="200" placeholder="e.g. 2 packets torn" required></label>
+            <button class="btn primary small" type="submit">Save adjustment</button>
+          </form>
+        </details>
+        <details class="pop right">
+          <summary class="btn primary">{{ icon('plus', 16) }}Record purchase</summary>
+          <form class="pop-panel wide" method="post" action="/stock/purchase">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <p class="pop-title">Record purchase</p>
+            <label>Item
+              <select name="good_id" required>
+                {% for g in view.goods %}<option value="{{ g.good_id }}">{{ g.item }}</option>{% endfor %}
+              </select></label>
+            <div class="pair">
+              <label>Quantity <input type="number" name="quantity" min="1" step="1" required></label>
+              <label>Amount paid (KES) <input type="number" name="amount" min="1" step="any" required></label>
+            </div>
+            <div class="pair">
+              <label>Date <input type="date" name="entry_date" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" required></label>
+              <label>Expiry (optional) <input type="date" name="expiry_date"></label>
+            </div>
+            <label>M-Pesa code (blank = cash) <input type="text" name="mpesa_code" maxlength="10" autocomplete="off"></label>
+            <label>Paid to (optional) <input type="text" name="paid_to" maxlength="80" placeholder="e.g. Kilgoris wholesaler"></label>
+            <button class="btn primary small" type="submit">Save purchase</button>
+          </form>
+        </details>
+      </div>
+      {% endif %}
+    </section>
+
+    {% if flash %}
+    <div class="banner {{ 'error' if flash.kind == 'error' else 'ok' }}" role="status"><span>{{ flash.message }}</span></div>
+    {% endif %}
+    {% if error %}<div class="banner error" role="alert">{{ error }}</div>{% endif %}
+
+    {# ---------------------------------------------------------------- the three cards #}
+    <div class="stock-cards">
+      <section class="stock-card dark">
+        <h2>Negative stock balance</h2>
+        <p class="big{% if a.short %} red{% endif %}">{{ a.short or 0 }}</p>
+        <span class="card-ic">{{ icon('warning', 44) }}</span>
+      </section>
+      <section class="stock-card lime">
+        <h2>Reorder needed</h2>
+        <p class="big">{{ a.reorder or 0 }}</p>
+        <span class="card-ic">{{ icon('truck', 44) }}</span>
+      </section>
+      <section class="stock-card">
+        <h2>Awaiting delivery</h2>
+        <p class="big">{{ a.awaiting_delivery or 0 }}</p>
+        <span class="card-ic">{{ icon('box', 44) }}</span>
+      </section>
+    </div>
+
+    {# ---------------------------------------------------------------- stock by item #}
+    <section class="table-card stock-table" aria-label="Stock by item">
+      <div class="table-head">
+        <h2>Stock by item</h2>
+        <span class="muted">{{ view.rows | length }} items</span>
+      </div>
+      <div class="st th" role="row">
+        <span>Item</span><span class="center">Available to sell</span><span class="center">In stock</span>
+        <span class="center">Undelivered</span><span class="center">Reorder at</span><span>Status</span>
+      </div>
+      {% for r in view.rows %}
+      <div class="st{% if r.short %} short{% endif %}" role="row" data-search="{{ r.item | lower }}">
+        <span class="cell">{{ r.item }}</span>
+        <span class="center num">{{ r.available }}</span>
+        <span class="center num">{{ r.on_hand }}</span>
+        <span class="center">{{ r.undelivered }}</span>
+        <span class="center">
+          {% if user.is_admin and r.editable %}
+          <details class="pop">
+            <summary class="reorder-pick" title="Change reorder level">{{ r.reorder_level if r.reorder_level is not none else '—' }}</summary>
+            <form class="pop-panel" method="post" action="/stock/{{ r.good_id }}/reorder">
+              <input type="hidden" name="csrf" value="{{ csrf }}">
+              <p class="pop-title">Reorder at · {{ r.item }}</p>
+              <p class="hint">Shows “Reorder” when available stock is this or less. Blank = never.</p>
+              <input type="number" name="level" min="0" step="1" value="{{ r.reorder_level if r.reorder_level is not none else '' }}" aria-label="Reorder level">
+              <button class="btn primary small" type="submit">Save</button>
+            </form>
+          </details>
+          {% else %}{{ r.reorder_level if r.reorder_level is not none else '—' }}{% endif %}
+        </span>
+        <span><span class="pill dot {{ r.tone }}">{{ r.label }}</span></span>
+      </div>
+      {% else %}
+      <p class="empty">No items yet.</p>
+      {% endfor %}
+      <p class="empty hidden" id="no-match">No items match your search. <button type="button" class="link js-clear-search">Clear search</button></p>
+    </section>
+
+    {# ---------------------------------------------------------------- recent entries #}
+    <section class="panel entries">
+      <h2>Recent stock entries</h2>
+      <p class="hint">The last 20 purchases and adjustments.{% if user.is_admin %} Undo one entered by mistake.{% endif %}</p>
+      <div class="scroll-x">
+        <table class="stats-table">
+          <thead><tr>
+            <th scope="col">Date</th><th scope="col">Entry</th><th scope="col">Item</th><th scope="col">Qty</th>
+            {% if user.can_see_money %}<th scope="col">Paid (KES)</th>{% endif %}
+            <th scope="col">Note</th><th scope="col">By</th>{% if user.is_admin %}<th scope="col"><span class="sr-only">Undo</span></th>{% endif %}
+          </tr></thead>
+          <tbody>
+          {% for e in view.entries %}
+          <tr>
+            <td>{{ e.entry_date }}</td>
+            <td><span class="pill {{ 'blue' if e.entry_type == 'purchase' else 'yellow' }}">{{ 'Purchase' if e.entry_type == 'purchase' else 'Adjustment' }}</span></td>
+            <th scope="row">{{ e.item }}</th>
+            <td class="num">{{ '+' if e.quantity > 0 }}{{ e.quantity }}</td>
+            {% if user.can_see_money %}<td>{{ e.amount | kes if e.amount else '—' }}{% if e.amount %} <span class="muted">{{ e.mpesa_code or 'cash' }}</span>{% endif %}</td>{% endif %}
+            <td class="note">{{ e.reason or '' }}</td>
+            <td>{{ e.entered_by or '—' }}</td>
+            {% if user.is_admin %}
+            <td>
+              <details class="pop right">
+                <summary class="link">Undo</summary>
+                <form class="pop-panel" method="post" action="/stock/entries/{{ e.log_id }}/undo">
+                  <input type="hidden" name="csrf" value="{{ csrf }}">
+                  <p class="pop-title">Undo {{ e.log_id }}?</p>
+                  <p class="hint">{% if e.entry_type == 'purchase' %}Its payment is undone too.{% else %}The stock goes back to before.{% endif %}</p>
+                  <label>Reason <input type="text" name="reason" maxlength="200" placeholder="e.g. Entered twice" required></label>
+                  <button class="btn danger small" type="submit">Undo entry</button>
+                </form>
+              </details>
+            </td>
+            {% endif %}
+          </tr>
+          {% else %}
+          <tr><td colspan="8" class="empty">No stock entries yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+{% endblock %}
