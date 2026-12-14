@@ -1,0 +1,36 @@
+{# Sidebar shared by every page. Needs: user, csrf, nav, active ("today", "stats", ...) #}
+{% from "_icons.html" import icon %}
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <div class="brand">
+        <div class="brand-logo"></div>
+        <div>
+          <p class="brand-name">Everylink</p>
+          <p class="brand-hub">Kilgoris hub</p>
+        </div>
+      </div>
+      <nav class="menu" aria-label="Main menu">
+        <p class="menu-title">MENU</p>
+        <a class="menu-item{% if active == 'today' %} active{% endif %}" href="/today"{% if active == 'today' %} aria-current="page"{% endif %}>
+          <span>{{ icon('today') }}Today’s check</span><span class="count">{{ nav.todays_orders or 0 }}</span></a>
+        <span class="menu-item soon" title="Coming soon"><span>{{ icon('orders') }}Orders</span><span class="count">{{ nav.open_orders or 0 }}</span></span>
+        <a class="menu-item{% if active == 'stats' %} active{% endif %}" href="/statistics"{% if active == 'stats' %} aria-current="page"{% endif %}>
+          <span>{{ icon('stats') }}Statistics</span></a>
+        <span class="menu-item soon" title="Coming soon"><span>{{ icon('stock') }}Stock</span><span class="count">{{ nav.stock_alerts or 0 }}</span></span>
+        <span class="menu-item soon" title="Coming soon"><span>{{ icon('price') }}Prices</span></span>
+        <span class="menu-item soon" title="Coming soon"><span>{{ icon('rider') }}Riders</span><span class="count">{{ nav.riders or 0 }}</span></span>
+        <span class="menu-item soon" title="Coming soon"><span>{{ icon('customers') }}Customers</span><span class="count">{{ nav.customers or 0 }}</span></span>
+      </nav>
+    </div>
+    <div class="user-sheet">
+      <div class="avatar" aria-hidden="true">{{ user.name[:1] }}</div>
+      <div class="user-text">
+        <p class="user-name">{{ user.name }}</p>
+        <p class="user-role">{{ user.role_label }}</p>
+      </div>
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="icon-btn dark" type="submit" title="Sign out" aria-label="Sign out">{{ icon('logout', 16) }}</button>
+      </form>
+    </div>
+  </aside>

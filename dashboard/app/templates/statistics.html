@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Statistics · Everylink{% endblock %}
+{% macro trend(c) -%}
+  {% if c %}<span class="trend {{ 'up' if c.up else 'down' }}">{{ '↗' if c.up else '↘' }} {{ c.pct }}%</span>{% endif %}
+{%- endmacro %}
+{% block body %}
+{% set s = stats.summary %}
+{% set nav = stats.nav %}
+{% set active = "stats" %}
+<div class="app">
+
+  {% include "_sidebar.html" %}
+
+  <main class="main">
+    {% include "_topbar.html" %}
+
+        {# ---------------------------------------------------------------- title + period picker----------------------------- #}
+    {% set q = 'period=' ~ stats.key ~ '&date=' ~ stats.anchor.isoformat() if stats.key != 'custom'
+               else 'period=custom&from=' ~ stats.start.isoformat() ~ '&to=' ~ stats.end.isoformat() %}
+    <section class="title-row">
+      <div>
+        <p class="hello">{{ stats.label }}</p>
+        <h1>Statistics</h1>
+      </div>
+      <div class="title-actions">
+        <nav class="tabs" aria-label="Period">
+          {% for key, label in periods %}
+          <a class="tab{% if key == stats.key %} on{% endif %}" href="/statistics?period={{ key }}&date={{ stats.anchor.isoformat() }}"{% if key == stats.key %} aria-current="page"{% endif %}>{{ label }}</a>
+          {% endfor %}
+        </nav>
+        <a class="btn white" href="/statistics/export.csv?{{ q }}">{{ icon('export', 16) }}Export CSV</a>
+      </div>
+    </section>
+
+    {% if stats.key in ('day', 'week', 'month', 'year') %}
+    <div class="period-bar">
+      <a class="date-arrow big" href="/statistics?period={{ stats.key }}&date={{ stats.prev_date.isoformat() }}" aria-label="Previous {{ stats.key }}">{{ icon('left', 18) }}</a>
+      <form method="get" action="/statistics" class="period-pick">
+        <input type="hidden" name="period" value="{{ stats.key }}">
+        <input type="date" name="date" value="{{ stats.anchor.isoformat() }}" max="{{ today.isoformat() }}" aria-label="Pick a day in the {{ stats.key }}" class="js-autosubmit">
+      </form>
+      {% if stats.next_date %}
+      <a class="date-arrow big" href="/statistics?period={{ stats.key }}&date={{ stats.next_date.isoformat() }}" aria-label="Next {{ stats.key }}">{{ icon('right', 18) }}</a>
+      {% else %}<span class="date-arrow big off" aria-hidden="true">{{ icon('right', 18) }}</span>{% endif %}
+      {% if not stats.is_current %}<a class="back-today" href="/statistics?period={{ stats.key }}">Back to this {{ stats.key }}</a>{% endif %}
+    </div>
+    {% elif stats.key == 'custom' %}
+    <form method="get" action="/statistics" class="period-bar">
+      <input type="hidden" name="period" value="custom">
+      <label>From <input type="date" name="from" value="{{ stats.start.isoformat() }}" max="{{ today.isoformat() }}" required></label>
+      <label>To <input type="date" name="to" value="{{ stats.end.isoformat() }}" max="{{ today.isoformat() }}" required></label>
+      <button class="btn primary small" type="submit">Show</button>
+    </form>
+    {% endif %}
+    {# ---------------------------------------------------------------- headline numbers + chart #}
+    <section class="panel stats-top">
+      <div class="stats-numbers">
+        <p class="hint">Reporting period: {{ stats.start.isoformat() }} – {{ stats.end.isoformat() }}</p>
+        <h2>Delivered sales</h2>
+        <p class="metric"><span class="huge">{{ (s.sales or 0) | kes }}</span><span class="unit">KES</span> {{ trend(stats.changes.sales) }}</p>
+        <div class="lime-card">
+          <p>Average margin per order</p>
+          {% if s.avg_margin is not none %}
+          <p class="metric"><span class="big">{{ s.avg_margin | kes }}</span><span class="unit">KES</span> {{ trend(stats.changes.avg_margin) }}</p>
+          {% else %}
+          <p class="metric"><span class="big muted">—</span></p>
+          {% endif %}
+        </div>
+        <div class="mini-cards">
+          <div class="mini"><p>Orders</p><p class="metric"><span class="mid">{{ s.orders or 0 }}</span> {{ trend(stats.changes.orders) }}</p></div>
+          <div class="mini"><p>Customers</p><p class="metric"><span class="mid">{{ s.customers or 0 }}</span> {{ trend(stats.changes.customers) }}</p></div>
+        </div>
+      </div>
+
+      {% set c = stats.chart %}
+      <figure class="chart" id="sales-chart">
+        <figcaption class="hint">Delivered sales per {{ c.unit or "day" }} (KES)</figcaption>
+        <svg viewBox="0 0 {{ c.width }} {{ c.height }}" role="img" aria-label="Delivered sales per {{ c.unit or 'day' }}">
+          {% for g in c.grid %}
+          <line x1="50" y1="{{ g.y }}" x2="{{ c.width - 20 }}" y2="{{ g.y }}" class="grid"/>
+          <text x="0" y="{{ g.y + 4 }}" class="axis">{{ g.label }}</text>
+          {% endfor %}
+          {% if c.points %}
+          <path d="{{ c.area }}" class="area"/>
+          <path d="{{ c.line }}" class="line"/>
+          {% if c.last %}<path d="{{ c.last }}" class="line so-far"/>{% endif %}
+          {% for p in c.points %}
+          <circle cx="{{ p.x }}" cy="{{ p.y }}" r="4" class="dot" tabindex="0"
+                  data-day="{{ p.day }}" data-sales="{{ p.sales | kes }}"
+                  aria-label="{{ p.day }}: {{ p.sales | kes }} KES"/>
+          {% if p.show_label %}<text x="{{ p.x }}" y="{{ c.height - 6 }}" class="axis" text-anchor="middle">{{ p.label }}</text>{% endif %}
+          {% endfor %}
+          {% endif %}
+        </svg>
+        <div class="chart-tip hidden" id="chart-tip"></div>
+      </figure>
+    </section>
+
+    {# ---------------------------------------------------------------- strip #}
+    <section class="panel strip">
+      <div><p>Paid</p><p class="strip-value">{{ (s.paid or 0) | kes }} KES</p></div>
+      <div><p>Items per order</p><p class="strip-value">{{ s.items_per_order or 0 }}</p></div>
+      <div><p>Ordered by phone</p><p class="strip-value">{{ s.phone_orders or 0 }}</p></div>
+      <div><p>Cancelled</p><p class="strip-value">{{ s.cancelled or 0 }}</p></div>
+      <div><p>Delivery preference</p>
+        {% if stats.prefs.weekly or stats.prefs.daily %}
+        <p class="strip-value">Weekly {{ stats.prefs.weekly }} &nbsp; Daily {{ stats.prefs.daily }}</p>
+        {% else %}<p class="strip-value muted">Not recorded</p>{% endif %}
+      </div>
+    </section>
+
+    {# ---------------------------------------------------------------- units by item #}
+    <section class="panel">
+      <h2>Units sold by item</h2>
+      <div class="scroll-x">
+        <table class="stats-table">
+          <thead><tr><th scope="col">Item</th><th scope="col">Units</th><th scope="col">Sales</th><th scope="col">Margin</th><th scope="col">Share of units</th></tr></thead>
+          <tbody>
+            {% for i in stats.items %}
+            <tr>
+              <th scope="row">{{ i.item }}</th>
+              <td><div class="bar-row"><div class="bar"><div class="bar-fill" data-w="{{ i.bar }}"></div></div><span>{{ i.units }}</span></div></td>
+              <td>{{ i.sales | kes }}</td>
+              <td>{{ i.margin | kes }}</td>
+              <td>{{ i.share_pct | int }}%</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="empty">Nothing sold in this period yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    {# ---------------------------------------------------------------- weeks + riders #}
+    <div class="two-up">
+      <section class="panel">
+        <h2>Orders per week</h2>
+        <p class="hint">All orders, cancelled left out. Busiest week in dark.</p>
+        <div class="week-bars">
+          {% for w in stats.weeks %}
+          <div class="week">
+            <span class="week-n">{{ w.orders }}</span>
+            <div class="week-bar{% if w.busiest %} busiest{% endif %}" data-h="{{ w.height }}"></div>
+            <span class="hint">{{ w.label }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Sales by rider</h2>
+        <p class="hint">Top 5, delivered sales.</p>
+        <div class="rider-bars">
+          {% for r in stats.riders %}
+          <div>
+            <div class="rider-line"><span>{{ r.rider_name }}</span><span class="hint">{{ r.sales | kes }} KES</span></div>
+            <div class="bar"><div class="bar-fill" data-w="{{ r.bar }}"></div></div>
+          </div>
+          {% else %}
+          <p class="empty">No rider orders in this period yet.</p>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+{% endblock %}

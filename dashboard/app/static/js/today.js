@@ -1,5 +1,46 @@
 // Small helpers for the Today's check page. The page still works without them.
 
+function setupBars() {
+  // Bars get their size from data-w / data-h (our security rules block inline styles in the HTML)
+  document.querySelectorAll("[data-w]").forEach(el => { el.style.width = el.dataset.w + "%"; });
+  document.querySelectorAll("[data-h]").forEach(el => { el.style.height = el.dataset.h + "px"; });
+}
+
+function setupChartTips() {
+  // Hover (or tab to) a point on the sales chart to see that day's sales
+  const chart = document.getElementById("sales-chart");
+  const tip = document.getElementById("chart-tip");
+  if (!chart || !tip) return;
+  const show = dot => {
+    const box = chart.getBoundingClientRect(), d = dot.getBoundingClientRect();
+    tip.textContent = dot.dataset.day;
+    const strong = document.createElement("strong");
+    strong.textContent = dot.dataset.sales + " KES";
+    tip.append(strong);
+    tip.classList.remove("hidden");
+    const half = tip.offsetWidth / 2, x = d.left - box.left + d.width / 2;
+    tip.style.left = Math.min(Math.max(x, half), box.width - half) + "px";   // never past the card's edge
+    tip.style.top = (d.top - box.top) + "px";
+  };
+  chart.querySelectorAll(".dot").forEach(dot => {
+    dot.addEventListener("mouseenter", () => show(dot));
+    dot.addEventListener("focus", () => show(dot));
+    dot.addEventListener("mouseleave", () => tip.classList.add("hidden"));
+    dot.addEventListener("blur", () => tip.classList.add("hidden"));
+  });
+}
+
+// Start everything once the page has loaded
+document.addEventListener("DOMContentLoaded", () => {
+  setupSearch();
+  setupDateJump();
+  setupPopups();
+  setupNewCustomer();
+  setupAddItem();
+  setupBars();
+  setupChartTips();
+});
+
 function setupSearch() {
   // Typing in the search box hides rows that don't match
   const search = document.getElementById("row-search");

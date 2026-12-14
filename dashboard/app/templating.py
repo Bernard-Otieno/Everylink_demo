@@ -1,4 +1,3 @@
-"""Jinja2 templates and the small display helpers they use."""
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
@@ -13,3 +12,10 @@ def kes(value) -> str:
     return f"{float(value):,.0f}"
 
 templates.env.filters["kes"] = kes
+
+def short(d) -> str:
+    """date(2026, 12, 7) -> '7 Dec' (works on Windows too)."""
+    return f"{d.day} {d:%b}"
+
+
+templates.env.filters["short"] = short

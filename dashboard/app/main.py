@@ -1,7 +1,4 @@
-"""Everylink dashboard: creates the app and plugs the pieces in. No logic here.
 
-Run (from dashboard/):  uvicorn app.main:app --reload
-"""
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -9,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import check_settings
 from .routers import auth
+from .routers import auth, stats, today
 from .services.security import setup_security
 from .routers import auth, today
 
@@ -21,3 +19,5 @@ app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")
 app.include_router(auth.router)
 app.include_router(auth.router)
 app.include_router(today.router)
+app.include_router(today.router)
+app.include_router(stats.router)
