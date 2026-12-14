@@ -6,6 +6,18 @@ function setupBars() {
   document.querySelectorAll("[data-h]").forEach(el => { el.style.height = el.dataset.h + "px"; });
 }
 
+function setupMetricTabs() {
+  // Delivered Sales / Margin / Orders: swap the big number and the chart line, no reload
+  const tabs = [...document.querySelectorAll(".metric-tab")];
+  tabs.forEach(tab => tab.addEventListener("click", () => {
+    const key = tab.dataset.series;
+    tabs.forEach(t => { t.classList.toggle("on", t === tab); t.setAttribute("aria-selected", t === tab); });
+    document.querySelectorAll("[data-total]").forEach(el => el.classList.toggle("hidden", el.dataset.total !== key));
+    document.querySelectorAll("g.series").forEach(el => el.classList.toggle("hidden", el.dataset.series !== key));
+    document.getElementById("chart-tip")?.classList.add("hidden");
+  }));
+}
+
 function setupChartTips() {
   // Hover (or tab to) a point on the sales chart to see that day's sales
   const chart = document.getElementById("sales-chart");
@@ -15,14 +27,14 @@ function setupChartTips() {
     const box = chart.getBoundingClientRect(), d = dot.getBoundingClientRect();
     tip.textContent = dot.dataset.day;
     const strong = document.createElement("strong");
-    strong.textContent = dot.dataset.sales + " KES";
+    strong.textContent = dot.dataset.sales;
     tip.append(strong);
     tip.classList.remove("hidden");
     const half = tip.offsetWidth / 2, x = d.left - box.left + d.width / 2;
     tip.style.left = Math.min(Math.max(x, half), box.width - half) + "px";   // never past the card's edge
     tip.style.top = (d.top - box.top) + "px";
   };
-  chart.querySelectorAll(".dot").forEach(dot => {
+  chart.querySelectorAll(".hit").forEach(dot => {
     dot.addEventListener("mouseenter", () => show(dot));
     dot.addEventListener("focus", () => show(dot));
     dot.addEventListener("mouseleave", () => tip.classList.add("hidden"));
@@ -45,8 +57,7 @@ function setupSearch() {
   // Typing in the search box hides rows that don't match
   const search = document.getElementById("row-search");
   const noMatch = document.getElementById("no-match");
-  const rows = [...document.querySelectorAll(".tr[data-search]")];
-  if (!search) return;
+  const rows = [...document.querySelectorAll("[data-search]")];  if (!search) return;
 
   const filter = () => {
     const q = search.value.trim().toLowerCase();
@@ -118,4 +129,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupPopups();
   setupNewCustomer();
   setupAddItem();
+  setupBars();
+  setupMetricTabs();
+  setupChartTips();
 });

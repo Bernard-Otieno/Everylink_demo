@@ -13,6 +13,8 @@ from ..supabase import supabase
 from .today_service import today_eat
 
 PERIODS = [("day", "Day"), ("week", "Week"), ("month", "Month"), ("year", "Year"), ("all", "All time"), ("custom", "Custom")]
+SERIES = ("sales", "margin", "orders")                    # the chart's three tabs
+
 
 def parse_date(value: str | None, fallback: date) -> date:
     """'2026-12-07' -> date; anything else -> fallback (a typo never breaks the page)."""
@@ -86,60 +88,85 @@ def short_date(value: str) -> str:
     d = date.fromisoformat(str(value)[:10])
     return f"{d.day} {d:%b}"
 
+
 def group_days(days: list[dict]) -> tuple[list[dict], str]:
     """Too many days make a messy chart, so long periods are added up per week or per month.
     Up to 31 days: per day. Up to about 6 months: per week. Longer: per month."""
-    rows = [{"day": date.fromisoformat(str(d["day"])[:10]), "sales": float(d["sales"])} for d in days]
+    rows = [{"day": date.fromisoformat(str(d["day"])[:10]),
+             **{k: (float(d[k]) if d.get(k) is not None else None) for k in SERIES}} for d in days]
     if len(rows) <= 31:
-        return [{"start": r["day"], "label": short_date(r["day"]), "sales": r["sales"]} for r in rows], "day"
+        return [{"start": r["day"], "label": short_date(r["day"]), **{k: r[k] for k in SERIES}} for r in rows], "day"
     by_week = len(rows) <= 190
-    groups: dict[date, float] = {}
+    groups: dict[date, dict] = {}
     for r in rows:
         key = r["day"] - timedelta(days=r["day"].weekday()) if by_week else r["day"].replace(day=1)
-        groups[key] = groups.get(key, 0) + r["sales"]
-    if by_week:
-        return [{"start": k, "label": short_date(k), "sales": v} for k, v in sorted(groups.items())], "week"
-    return [{"start": k, "label": f"{k:%b}", "sales": v} for k, v in sorted(groups.items())], "month"
+        g = groups.setdefault(key, {k: 0.0 for k in SERIES})
+        for k in SERIES:
+            g[k] = None if r[k] is None else g[k] + r[k]
+    label = short_date if by_week else (lambda k: f"{k:%b}")
+    return [{"start": k, "label": label(k), **v} for k, v in sorted(groups.items())], "week" if by_week else "month"
 
-def nice_top(value: float) -> tuple[int, int]:
+
+def nice_top(value: float, smallest: int = 1000) -> tuple[int, int]:
     """A round top for the chart and a round step: 6,000 in steps of 2,000, never 4,666."""
-    value = max(value, 1000)
-    for step in (500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000, 100000, 200000, 250000, 500000):
+    value = max(value, smallest)
+    for step in (1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000,
+                 10000, 20000, 25000, 50000, 100000, 200000, 250000, 500000):
         if value / step <= 4:
             return int(-(-value // step) * step), step
     return int(value), int(value / 4)
 
+def smooth(points: list[dict]) -> str:
+    """A soft curve through the points (like the design), not sharp zig-zags."""
+    if len(points) < 3:
+        return " ".join(("L" if i else "M") + f'{p["x"]} {p["y"]}' for i, p in enumerate(points))
+    d = f'M{points[0]["x"]} {points[0]["y"]}'
+    for i in range(len(points) - 1):
+        p0, p1, p2 = points[max(i - 1, 0)], points[i], points[i + 1]
+        p3 = points[min(i + 2, len(points) - 1)]
+        c1x, c1y = p1["x"] + (p2["x"] - p0["x"]) / 6, p1["y"] + (p2["y"] - p0["y"]) / 6
+        c2x, c2y = p2["x"] - (p3["x"] - p1["x"]) / 6, p2["y"] - (p3["y"] - p1["y"]) / 6
+        d += f' C{c1x:.1f} {c1y:.1f} {c2x:.1f} {c2y:.1f} {p2["x"]} {p2["y"]}'
+    return d
+
+
 
 def chart(days: list[dict], width: int = 720, height: int = 300) -> dict:
-    """Sales chart as SVG paths, drawn on the server (no chart library)."""
+    """The main chart, drawn on the server (no chart library): one line per tab
+    (Delivered sales, Margin, Orders) so the tabs switch without reloading."""
     left, right, top, bottom = 50, width - 20, 20, height - 30
     buckets, unit = group_days(days)
-    top_value, step_value = nice_top(max([b["sales"] for b in buckets] + [0]))
     n = len(buckets)
     step = (right - left) / (n - 1) if n > 1 else 0
     every = max(1, round(n / 8))                                   # about 8 labels, never crowded
-    points = []
-    for i, b in enumerate(buckets):
-        x = left + i * step
-        y = bottom - b["sales"] / top_value * (bottom - top)
-        tip = b["label"] if unit != "week" else "Week of " + b["label"]
-        points.append({"x": round(x, 1), "y": round(y, 1), "sales": b["sales"], "day": tip,
-                       "label": b["label"], "show_label": i % every == 0})
-    # the last week or month is usually still running: draw it dashed and say "so far"
+    xs = [round(left + i * step, 1) for i in range(n)]
     unfinished = unit != "day" and n > 1 and today_eat() < (
         buckets[-1]["start"] + timedelta(days=6) if unit == "week"
         else (buckets[-1]["start"] + timedelta(days=32)).replace(day=1) - timedelta(days=1))
-    if unfinished:
-        points[-1]["day"] += " (so far)"
-    solid = points[:-1] if unfinished else points
-    line = " ".join(("L" if i else "M") + f'{p["x"]} {p["y"]}' for i, p in enumerate(solid))
-    last = f'M{points[-2]["x"]} {points[-2]["y"]} L{points[-1]["x"]} {points[-1]["y"]}' if unfinished else ""
-    area = f'{line} L{solid[-1]["x"]} {bottom} L{left} {bottom} Z' if solid else ""
-    grid = [{"y": round(bottom - v / top_value * (bottom - top), 1), "label": f"{v:,}"}
-            for v in range(0, top_value + 1, step_value)]
-    return {"points": points, "line": line, "last": last, "area": area, "grid": grid, "bottom": bottom,
-            "width": width, "height": height, "unit": unit}
-
+    labels = [{"x": xs[i], "text": b["label"]} for i, b in enumerate(buckets) if i % every == 0]
+    series = {}
+    for k in SERIES:
+        if not buckets or buckets[0][k] is None:                   # margin hidden for this person
+            continue
+        top_value, step_value = nice_top(max(b[k] for b in buckets), 1000 if k != "orders" else 4)
+        pts = []
+        for i, b in enumerate(buckets):
+            tip = b["label"] if unit != "week" else "Week of " + b["label"]
+            if unfinished and i == n - 1:
+                tip += " (so far)"
+            value = f"{b[k]:,.0f} KES" if k != "orders" else f"{b[k]:,.0f} orders"
+            pts.append({"x": xs[i], "y": round(bottom - b[k] / top_value * (bottom - top), 1), "tip": tip, "value": value})
+        solid = pts[:-1] if unfinished else pts
+        line = smooth(solid)
+        series[k] = {
+            "points": pts, "line": line,
+            "last": f'M{pts[-2]["x"]} {pts[-2]["y"]} L{pts[-1]["x"]} {pts[-1]["y"]}' if unfinished else "",
+            "area": f'{line} L{solid[-1]["x"]} {bottom} L{left} {bottom} Z' if solid else "",
+            "grid": [{"y": round(bottom - v / top_value * (bottom - top), 1), "label": f"{v:,}"}
+                     for v in range(0, top_value + 1, step_value)],
+        }
+    return {"series": series, "labels": labels, "xs": xs, "unit": unit,
+            "width": width, "height": height, "bottom": bottom, "top": top}
 
 @dataclass
 class StatsView:
@@ -155,9 +182,11 @@ class StatsView:
     changes: dict = field(default_factory=dict)            # ↗ / ↘ vs previous period
     chart: dict = field(default_factory=dict)              # sales per day
     items: list = field(default_factory=list)              # units sold by item (top 5)
-    weeks: list = field(default_factory=list)              # orders per week
     riders: list = field(default_factory=list)             # sales by rider (top 5)
     prefs: dict = field(default_factory=dict)              # delivery preference counts
+    issues: dict = field(default_factory=dict)             # "Issue reported" for the period
+    unsold: list = field(default_factory=list)             # items not sold in the period
+    total_units: int = 0                                   # units sold in the period
     nav: dict = field(default_factory=dict)                # sidebar numbers
     
 
@@ -191,26 +220,26 @@ def load_stats(user: User, key: str, on: str | None = None,
         before = (supabase.rpc(user.token, "stats_summary", {"p_from": ps.isoformat(), "p_to": pe.isoformat()}) or [{}])[0]
         view.changes = {k: change(view.summary.get(k), before.get(k)) for k in ("orders", "customers", "avg_margin", "sales")}
 
-    # ---- 3. chart
+    # ---- 3. chart (Delivered sales / Margin / Orders)
     view.chart = chart(supabase.rpc(user.token, "stats_by_day", p) or [])
 
-    # ---- 4. top 5 items (longest bar = best seller)
-    items = [i for i in (supabase.rpc(user.token, "stats_by_item", p) or []) if i["units"]][:5]
-    top_units = max([i["units"] for i in items] + [1])
-    view.items = [{**i, "bar": round(i["units"] / top_units * 100)} for i in items]
+    # ---- 4. every item sold (most sold first; the two best sellers in dark) + what didn't sell
+    all_items = supabase.rpc(user.token, "stats_by_item", p) or []
+    sold = [i for i in all_items if i["units"]]
+    top_units = max([i["units"] for i in sold] + [1])
+    view.items = [{**i, "bar": round(i["units"] / top_units * 100), "top": rank < 2} for rank, i in enumerate(sold)]
+    view.unsold = [i["item"] for i in all_items if not i["units"]]
+    view.total_units = sum(i["units"] for i in sold)
 
-    # ---- 5. orders per week (last 8 weeks; busiest in dark)
-    weeks = (supabase.rpc(user.token, "stats_by_week", p) or [])[-8:]
-    top_week = max([w["orders"] for w in weeks] + [1])
-    view.weeks = [{**w, "label": "From " + short_date(w["week_start"]),
-                   "height": max(6, round(w["orders"] / top_week * 140)), "busiest": w["orders"] == top_week}
-                  for w in weeks]
+    # ---- 5. issues: the same checks as Today's check, for the whole period
+    view.issues = (supabase.rpc(user.token, "stats_issues", p) or [{}])[0]
 
-    # ---- 6. top 5 riders by sales
-    riders = [r for r in (supabase.rpc(user.token, "stats_by_rider", p) or []) if r["orders"]][:5]
-    top_sales = max([float(r["sales"]) for r in riders] + [1])
-    view.riders = [{**r, "bar": round(float(r["sales"]) / top_sales * 100)} for r in riders]
-
+    # ---- 6. riders, most orders first
+    riders = sorted((r for r in (supabase.rpc(user.token, "stats_by_rider", p) or []) if r["orders"]),
+                    key=lambda r: r["orders"], reverse=True)[:5]
+    top_orders = max([r["orders"] for r in riders] + [1])
+    view.riders = [{**r, "bar": round(r["orders"] / top_orders * 100)} for r in riders]
+    
     # ---- 7. delivery preference (cancelled left out)
     in_period = [o for o in orders if start.isoformat() <= o["order_date"] <= end.isoformat() and o["status"] != "cancelled"]
     view.prefs = {"weekly": sum(o["delivery_pref"] == "weekly" for o in in_period),
