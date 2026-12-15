@@ -1,0 +1,71 @@
+"""Riders page: thin routes. Read the period or form -> call the service -> show or go back."""
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, Form, Query, Request
+from fastapi.responses import RedirectResponse
+
+from ..services import riders_service as svc
+from ..services.stats_service import PERIODS
+from ..services.today_service import EAT, today_eat
+from ..session import User, check_csrf, csrf_token, flash, pop_flash, require_admin, require_user
+from ..supabase import SupabaseError
+from ..templating import templates
+
+router = APIRouter()
+
+
+@router.get("/riders")
+def riders_page(request: Request, period: str = "week", date: str | None = None,
+                start: str | None = Query(None, alias="from"), end: str | None = Query(None, alias="to"),
+                user: User = Depends(require_user)):
+    """One card per rider + the orders grid, for a day, week, month, year, all time or a custom range."""
+    error = None
+    try:
+        view = svc.load_riders(user, period, date, start, end)
+    except SupabaseError as e:
+        view, error = svc.RidersView(key="week", start=today_eat(), end=today_eat(), anchor=today_eat()), str(e)
+    return templates.TemplateResponse(request, "riders.html", {
+        "user": user, "view": view, "periods": PERIODS, "csrf": csrf_token(request),
+        "here": request.url.path + (f"?{request.url.query}" if request.url.query else ""),
+        "flash": pop_flash(request), "error": error, "today": today_eat(), "now": datetime.now(EAT),
+    })
+
+
+def _back(back: str) -> RedirectResponse:
+    """Back to the same period the admin was looking at (only ever to this page)."""
+    return RedirectResponse(back if back.startswith("/riders") else "/riders", status_code=303)
+
+@router.post("/riders", dependencies=[Depends(check_csrf)])
+def add_rider(request: Request, name: str = Form(""), phone: str = Form(""), back: str = Form(""),
+              user: User = Depends(require_admin)):
+    """'Add New Rider'."""
+    try:
+        rider_id = svc.save_rider(user, None, name, phone)
+        flash(request, f"{' '.join(name.split())} added ({rider_id}).", "ok")
+    except (ValueError, SupabaseError) as e:
+        flash(request, str(e), "error")
+    return _back(back)
+
+
+@router.post("/riders/{rider_id}", dependencies=[Depends(check_csrf)])
+def edit_rider(request: Request, rider_id: str, name: str = Form(""), phone: str = Form(""), back: str = Form(""),
+               user: User = Depends(require_admin)):
+    """'Edit' on a rider card."""
+    try:
+        svc.save_rider(user, rider_id, name, phone)
+        flash(request, "Rider details saved.", "ok")
+    except (ValueError, SupabaseError) as e:
+        flash(request, str(e), "error")
+    return _back(back)
+
+
+@router.post("/riders/{rider_id}/retire", dependencies=[Depends(check_csrf)])
+def retire(request: Request, rider_id: str, reason: str = Form(""), restore: str = Form(""), back: str = Form(""),
+           user: User = Depends(require_admin)):
+    """'Retire' or 'Bring back' on a rider card."""
+    try:
+        svc.retire_rider(user, rider_id, reason, restore == "yes")
+        flash(request, "Rider brought back." if restore == "yes" else "Rider retired. Their orders stay as they are.", "ok")
+    except SupabaseError as e:
+        flash(request, str(e), "error")
+    return _back(back)

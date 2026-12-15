@@ -108,8 +108,7 @@
         </div>
 
         {% for r in view.rows %}
-        <div class="tr{% if not r.first_of_order %} same-order{% endif %}" role="row"
-             data-search="{{ (r.order_id ~ ' ' ~ r.driver ~ ' ' ~ r.customer ~ ' ' ~ r.paid_by ~ ' ' ~ r.product ~ ' ' ~ (r.phone or ''))|lower }}">
+        <div class="tr{% if not r.first_of_order %} same-order{% endif %}" role="row"{% if r.first_of_order %} id="{{ r.order_id }}"{% endif %}             data-search="{{ (r.order_id ~ ' ' ~ r.driver ~ ' ' ~ r.customer ~ ' ' ~ r.paid_by ~ ' ' ~ r.product ~ ' ' ~ (r.phone or ''))|lower }}">
                     <span class="c-driver" role="cell">
             {% if user.is_admin and r.first_of_order %}
             <details class="pop">

@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Riders · Everylink{% endblock %}
+{% block body %}
+{% set nav = view.nav %}
+{% set active = "riders" %}
+{% set money_ok = user.can_see_money %}
+<div class="app">
+
+  {% include "_sidebar.html" %}
+
+  <main class="main">
+    <header class="topbar">
+      <label class="search">
+        {{ icon('search', 16) }}
+        <input type="search" id="row-search" placeholder="Search riders" aria-label="Search riders">
+      </label>
+      <div class="topbar-right">
+        <div class="dates">
+          <div class="date-line"><span>Today</span><span>{{ today.strftime('%Y.%m.%d.') }}</span></div>
+          <div class="date-line"><span>Latest update</span><span>{{ now.strftime('%Y.%m.%d.') }}</span></div>
+        </div>
+        <div class="hub">
+          <div class="hub-dot" aria-hidden="true"></div>
+          <div><p class="hub-name">Kilgoris hub</p><p class="hub-team">Field team</p></div>
+          {{ icon('down', 20) }}
+        </div>
+      </div>
+    </header>
+
+    <section class="title-row">
+      <div>
+        <p class="hello">{{ view.label }}</p>
+        <h1>Riders</h1>
+      </div>
+      {% if user.is_admin %}
+      <details class="pop right">
+        <summary class="btn primary">{{ icon('plus', 16) }}Add New Rider</summary>
+        <form class="pop-panel wide" method="post" action="/riders">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ here }}">
+          <p class="pop-title">Add a rider</p>
+          <label>Name <input type="text" name="name" maxlength="80" required></label>
+          <label>Phone (optional) <input type="text" name="phone" maxlength="20" inputmode="tel" placeholder="e.g. 0712 345 678"></label>
+          <button class="btn primary small" type="submit">Add rider</button>
+        </form>
+      </details>
+      {% endif %}
+    </section>
+
+    {% if flash %}
+    <div class="banner {{ 'error' if flash.kind == 'error' else 'ok' }}" role="status"><span>{{ flash.message }}</span></div>
+    {% endif %}
+
+    {# ---------------------------------------------------------------- period picker (same as Statistics) #}
+    <div class="period-row">
+      <nav class="tabs" aria-label="Period">
+        {% for key, label in periods %}
+        <a class="tab{% if key == view.key %} on{% endif %}" href="/riders?period={{ key }}&date={{ view.anchor.isoformat() }}"{% if key == view.key %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+    {% if view.key in ('day', 'week', 'month', 'year') %}
+    <div class="period-bar">
+      <a class="date-arrow big" href="/riders?period={{ view.key }}&date={{ view.prev_date.isoformat() }}" aria-label="Previous {{ view.key }}">{{ icon('left', 18) }}</a>
+      <form method="get" action="/riders" class="period-pick">
+        <input type="hidden" name="period" value="{{ view.key }}">
+        <input type="date" name="date" value="{{ view.anchor.isoformat() }}" max="{{ today.isoformat() }}" aria-label="Pick a day in the {{ view.key }}" class="js-autosubmit">
+      </form>
+      {% if view.next_date %}
+      <a class="date-arrow big" href="/riders?period={{ view.key }}&date={{ view.next_date.isoformat() }}" aria-label="Next {{ view.key }}">{{ icon('right', 18) }}</a>
+      {% else %}<span class="date-arrow big off" aria-hidden="true">{{ icon('right', 18) }}</span>{% endif %}
+      {% if not view.is_current %}<a class="back-today" href="/riders?period={{ view.key }}">Back to this {{ view.key }}</a>{% endif %}
+    </div>
+    {% elif view.key == 'custom' %}
+    <form method="get" action="/riders" class="period-bar">
+      <input type="hidden" name="period" value="custom">
+      <label>From <input type="date" name="from" value="{{ view.start.isoformat() }}" max="{{ today.isoformat() }}" required></label>
+      <label>To <input type="date" name="to" value="{{ view.end.isoformat() }}" max="{{ today.isoformat() }}" required></label>
+      <button class="btn primary small" type="submit">Show</button>
+    </form>
+    {% endif %}
+    {% if error %}<div class="banner error" role="alert">{{ error }}</div>{% endif %}
+
+    {# ---------------------------------------------------------------- one card per rider #}
+    <div class="rider-cards">
+      {% if view.waiting %}
+      <section class="rider-card waiting">
+        <div class="rider-head">
+          <div class="rider-avatar unknown" aria-hidden="true">?</div>
+          <div><p class="rider-name">Waiting for a rider</p><p class="muted">Orders with no rider yet</p></div>
+        </div>
+        <p class="metric"><span class="big">{{ view.waiting | length }}</span><span class="unit">{{ 'Order' if view.waiting | length == 1 else 'Orders' }}</span></p>
+        <ul class="waiting-list">
+          {% for o in view.waiting %}
+          <li><a href="{{ o.href }}"><span>{{ o.order_id }} · {{ o.farmer_name }}</span><span class="muted">{{ o.date_label }} →</span></a></li>
+          {% endfor %}
+        </ul>
+        <p class="hint">Each opens the order in Today’s check: pick its rider in the Driver column.</p>
+      </section>
+      {% endif %}
+
+      {% for r in view.cards %}
+      <section class="rider-card{% if r.retired %} retired{% endif %}" data-search="{{ r.name | lower }} {{ r.phone or '' }}">
+        <div class="rider-head">
+          <div class="rider-avatar" aria-hidden="true">{{ r.name[:1] }}</div>
+          <div class="rider-who">
+            <p class="rider-name">{{ r.name }}{% if r.retired %} <span class="pill gray">Retired</span>{% endif %}</p>
+            <p class="muted">{{ r.first_label }}</p>
+          </div>
+          {% if user.is_admin %}
+          <details class="pop right rider-menu">
+            <summary class="icon-btn" aria-label="Change {{ r.name }}">{{ icon('down', 18) }}</summary>
+            <div class="pop-panel">
+              <form method="post" action="/riders/{{ r.rider_id }}" class="stack">
+                <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ here }}">
+                <p class="pop-title">Edit {{ r.rider_id }}</p>
+                <label>Name <input type="text" name="name" value="{{ r.name }}" maxlength="80" required></label>
+                <label>Phone <input type="text" name="phone" value="{{ r.phone or '' }}" maxlength="20" inputmode="tel"></label>
+                <button class="btn primary small" type="submit">Save</button>
+              </form>
+              <form method="post" action="/riders/{{ r.rider_id }}/retire" class="stack split-top">
+                <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ here }}">
+                {% if r.retired %}<input type="hidden" name="restore" value="yes">{% endif %}
+                <p class="hint">{% if r.retired %}Bring {{ r.name }} back for new orders.{% else %}Retire: no new orders for {{ r.name }}. Past orders stay as they are.{% endif %}</p>
+                <label>Reason <input type="text" name="reason" maxlength="200" required placeholder="{{ 'e.g. back on the route' if r.retired else 'e.g. left the pilot' }}"></label>
+                <button class="btn {{ 'primary' if r.retired else 'danger' }} small" type="submit">{{ 'Bring back' if r.retired else 'Retire rider' }}</button>
+              </form>
+            </div>
+          </details>
+          {% endif %}
+        </div>
+
+        <p class="metric"><span class="big">{{ r.orders }}</span><span class="unit">Orders</span></p>
+        <p class="chips">
+          <span class="chip">{{ r.delivered }} delivered</span>
+          <span class="chip">{{ r.cancelled }} cancelled</span>
+          <span class="chip">{{ r.by_phone }} by phone</span>
+        </p>
+
+        <div class="mini-bars" role="img" aria-label="Orders per {{ view.unit }}">
+          {% for b in r.bars %}
+          <div class="mb{% if b.running %} running{% endif %}{% if b.future %} future{% endif %}" title="{{ b.label }}: {% if b.future %}still to come{% else %}{{ b.n }} orders{% if b.running %} (still running){% endif %}{% endif %}">
+            <span class="mb-n">{{ '' if b.future else b.n }}</span>
+            <span class="mb-bar" data-h="{{ [((b.h * 1.1) | round | int), 4] | max }}"></span>
+            <span class="mb-label">{{ b.label }}</span>
+          </div>
+          {% endfor %}
+        </div>
+
+        <dl class="rider-figures">
+          <div><dt>Delivered sales</dt><dd>{{ '{:,.0f}'.format(r.sales) }} <small>KES</small></dd></div>
+          {% if money_ok %}<div><dt>Margin</dt><dd>{{ '{:,.0f}'.format(r.margin or 0) }} <small>KES</small></dd></div>{% endif %}
+          <div><dt>Customers</dt><dd>{{ r.customers }}</dd></div>
+          <div><dt>Come back</dt><dd>{{ r.come_back }}</dd></div>
+        </dl>
+
+        <div class="incentive">
+          <span class="muted">Incentive</span>
+          <strong>Not set yet</strong>
+        </div>
+      </section>
+      {% else %}
+      <p class="empty">No riders yet.{% if user.is_admin %} Use “Add New Rider”.{% endif %}</p>
+      {% endfor %}
+    </div>
+    <p class="empty hidden" id="no-match">No riders match your search. <button type="button" class="link js-clear-search">Clear search</button></p>
+
+    {# ---------------------------------------------------------------- orders by rider and week #}
+    {% if view.grid %}
+    <section class="panel heat" aria-label="Orders by rider">
+      <h2>Orders by rider and {{ view.unit }}</h2>
+      <p class="hint">Cancelled orders not counted. Darker cells = more orders. The lime column is still running.</p>
+      <div class="scroll-x">
+        <table class="heat-table">
+          <thead><tr>
+            <th scope="col">Rider</th>
+            {% for b in view.buckets %}
+            <th scope="col" class="{{ 'running' if b.running }}">{{ 'From ' if view.unit == 'week' }}{{ b.label }}{% if b.running %}<span>still running</span>{% endif %}</th>
+            {% endfor %}
+            <th scope="col">Total</th>
+          </tr></thead>
+          <tbody>
+          {% for row in view.grid %}
+          <tr>
+            <th scope="row">{{ row.name }}{% if row.retired %} <span class="muted">(retired)</span>{% endif %}</th>
+            {% for n in row.counts %}
+            {% set level = 0 if not n else [((4 * n / view.grid_max) | round(0, 'ceil') | int), 4] | min %}
+            <td><span class="cell-box l{{ level }}{% if view.buckets[loop.index0].running %} running{% endif %}">{{ '' if view.buckets[loop.index0].future else (n or '–') }}</span></td>
+            {% endfor %}
+            <td class="num total">{{ row.total }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+          <tfoot><tr>
+            <th scope="row">All riders</th>
+            {% for n in view.totals %}<td class="num">{{ n }}</td>{% endfor %}
+            <td class="num total">{{ view.totals | sum }}</td>
+          </tr></tfoot>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+  </main>
+</div>
+{% endblock %}
