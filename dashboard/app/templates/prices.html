@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Prices · Everylink{% endblock %}
+{% block body %}
+{% set nav = view.nav %}
+{% set active = "prices" %}
+{% set money_ok = user.can_see_money %}
+<div class="app">
+
+  {% include "_sidebar.html" %}
+
+  <main class="main">
+    <header class="topbar">
+      <label class="search">
+        {{ icon('search', 16) }}
+        <input type="search" id="row-search" placeholder="Search items" aria-label="Search items">
+      </label>
+      <div class="topbar-right">
+        <div class="dates">
+          <div class="date-line"><span>Today</span><span>{{ today.strftime('%Y.%m.%d.') }}</span></div>
+          <div class="date-line"><span>Latest update</span><span>{{ now.strftime('%Y.%m.%d. %H:%M') }}</span></div>
+        </div>
+        <div class="hub">
+          <div class="hub-dot" aria-hidden="true"></div>
+          <div><p class="hub-name">Kilgoris hub</p><p class="hub-team">Field team</p></div>
+          {{ icon('down', 20) }}
+        </div>
+      </div>
+    </header>
+
+    <section class="title-row">
+      <div>
+        <p class="hello">{{ view.count }} items · {{ view.goods }} goods</p>
+        <h1>Prices</h1>
+      </div>
+      <div class="title-actions">
+        <a class="btn white" href="/prices/export.csv">{{ icon('export', 16) }}Export CSV</a>
+        {% if user.is_admin %}<a class="btn primary" href="#change">{{ icon('price', 16) }}Change a price</a>{% endif %}
+      </div>
+    </section>
+
+    {% if flash %}
+    <div class="banner {{ 'error' if flash.kind == 'error' else 'ok' }}" role="status"><span>{{ flash.message }}</span></div>
+    {% endif %}
+    {% if error %}<div class="banner error" role="alert">{{ error }}</div>{% endif %}
+
+    {# ---------------------------------------------------------------- same date already has a price: ask first #}
+    {% if pending and user.is_admin %}
+    <form class="banner confirm" method="post" action="/prices">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      {% for k in ['good_id', 'sell', 'buy', 'applies_from', 'note'] %}<input type="hidden" name="{{ k }}" value="{{ pending[k] or '' }}">{% endfor %}
+      <input type="hidden" name="replace" value="yes">
+      <span>{{ pending.message }} New price: KES {{ pending.sell }} (buys at {{ pending.buy }}).</span>
+      <span class="confirm-actions">
+        <a class="btn white small" href="/prices?item={{ pending.good_id }}">Keep the scheduled one</a>
+        <button class="btn primary small" type="submit">Replace it</button>
+      </span>
+    </form>
+    {% endif %}
+
+    {# ---------------------------------------------------------------- the three cards (buying prices needed) #}
+    {% if money_ok %}
+    <div class="stock-cards">
+      <section class="stock-card lime">
+        <h2>Margin on delivered orders</h2>
+        <p class="metric"><span class="big">{{ view.cards.margin_pct if view.cards.margin_pct is not none else '—' }}</span><span class="unit">%</span></p>
+      </section>
+      <section class="stock-card">
+        <h2>Earns the most margin</h2>
+        <p class="mid">{{ view.cards.top_item }}</p>
+      </section>
+      <section class="stock-card">
+        <h2>Thinnest margin</h2>
+        <p class="metric"><span class="mid">{{ view.cards.thin_item }}</span><span class="unit">{{ view.cards.thin_pct }} %</span></p>
+      </section>
+    </div>
+    {% endif %}
+
+    <div class="prices-grid{% if not user.is_admin %} single{% endif %}">
+      {# ---------------------------------------------------------------- price list #}
+      <section class="panel price-list" aria-label="Price list">
+        <h2>Price list</h2>
+        <p class="hint">Today’s prices. {% if money_ok %}Each bar is the selling price: dark = what we pay, lime = what we keep.{% endif %}</p>
+        <div class="list-tools">
+          <span class="muted">Sort by</span>
+          <nav class="metric-tabs" aria-label="Sort the price list">
+            {% for key, (label, _) in sorts.items() if money_ok or key in ('group', 'selling') %}
+            <a class="metric-tab{% if view.sort == key %} on{% endif %}" href="/prices?sort={{ key }}">{{ label }}</a>
+            {% endfor %}
+          </nav>
+          {% if money_ok %}
+          <span class="legend"><i class="key dark"></i>Buying <i class="key lime"></i>Margin</span>
+          {% endif %}
+        </div>
+
+        <div class="pl th{% if not money_ok %} lean{% endif %}" role="row">
+          <span>Item</span><span class="right">Selling</span>
+          {% if money_ok %}<span class="right">Buying</span><span class="right">Margin</span><span>Buy | Margin</span>{% endif %}
+          <span class="right">Sold</span><span class="right">In stock</span>
+        </div>
+        {% for g in view.groups %}
+          {% if g.name %}<p class="pl-group">{{ g.name }}</p>{% endif %}
+          {% for r in g.rows %}
+          <div class="pl{% if r.short %} short{% endif %}{% if not money_ok %} lean{% endif %}" role="row" data-search="{{ r.item | lower }}">
+            <span class="pl-item">
+              {% if user.is_admin %}<a href="/prices?item={{ r.good_id }}&sort={{ view.sort }}#change">{{ r.short_name if g.name else r.item }}</a>
+              {% else %}{{ r.short_name if g.name else r.item }}{% endif %}
+              {% if r.note %}<span class="pl-note {{ r.note_tone }}">{{ r.note }}</span>{% endif %}
+              {% if r.next %}<span class="pl-note blue">{{ r.next }}</span>{% endif %}
+            </span>
+            <span class="right num price">{{ r.sell_label }}</span>
+            {% if money_ok %}
+            <span class="right num price">{{ r.buy_label }}</span>
+            <span class="right num">{{ r.margin_label }}</span>
+            <span class="split" title="Buy {{ r.buy_label }} · keep {{ r.margin_label }} ({{ r.pct_label }})">
+              <span class="split-bar"><span class="split-buy" data-w="{{ r.buy_share }}"></span></span>
+              <span class="num">{{ r.pct_label }}</span>
+            </span>
+            {% endif %}
+            <span class="right num">{{ r.sold_label }}</span>
+            <span class="right num{% if r.short %} red-text{% endif %}">{{ r.stock_label }}</span>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="empty">No prices yet.</p>
+        {% endfor %}
+        <p class="empty hidden" id="no-match">No items match your search. <button type="button" class="link js-clear-search">Clear search</button></p>
+      </section>
+
+      {# ---------------------------------------------------------------- change a price (admins) #}
+      {% if user.is_admin %}
+      <section class="panel change-price" id="change" aria-label="Change a price">
+        <h2>Change a price</h2>
+        <p class="hint">Applies from 00:00 on the date you pick. Past orders keep their price.</p>
+        <form class="price-form js-price-form" method="post" action="/prices">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <label>Item
+            <select name="good_id" class="js-price-item" required>
+              {% for it in view.items %}
+              <option value="{{ it.good_id }}" data-sell="{{ it.sell or '' }}" data-buy="{{ it.buy if it.buy is not none else '' }}"
+                      {% if it.good_id == chosen %}selected{% endif %}>{{ it.item }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <div class="pair">
+            <label>Selling price (KES)
+              <span class="with-suffix">
+                <input type="number" name="sell" class="js-price-sell" min="1" step="any" required>
+                <span class="suffix js-now-sell"></span>
+              </span>
+            </label>
+            <label>Buying price (KES)
+              <input type="number" name="buy" class="js-price-buy" min="0" step="any" required>
+            </label>
+          </div>
+          <div class="margin-preview" aria-live="polite">
+            <span class="muted">New margin</span>
+            <p><strong class="js-new-margin">—</strong> <span class="js-new-pct green-text"></span></p>
+            <span class="muted js-old-margin"></span>
+          </div>
+          <label>Applies from
+            <input type="date" name="applies_from" value="{{ today.isoformat() }}" min="{{ today.isoformat() }}" required>
+          </label>
+          <label>Note (optional)
+            <input type="text" name="note" maxlength="200" placeholder="e.g. supplier raised the price">
+          </label>
+          <div class="panel-actions end">
+            <button class="btn white small" type="reset">Cancel</button>
+            <button class="btn primary small" type="submit">{{ icon('check', 16) }}Save changes</button>
+          </div>
+        </form>
+      </section>
+      {% endif %}
+    </div>
+
+    {% if money_ok %}
+    {# ---------------------------------------------------------------- margin per item #}
+    <section class="panel" aria-label="Margin per item">
+      <h2>Margin per item (KES per unit)</h2>
+      <p class="hint">What one unit leaves after the buying price. Grey = not sold in the pilot yet.</p>
+      <div class="hbars">
+        {% for r in view.margin_bars %}
+        <div class="hbar{% if not r.sold %} not-sold{% endif %}" title="{{ r.item }}: {{ r.margin_label }} KES · {{ r.pct_label }}">
+          <span class="hbar-name">{{ r.item }}</span>
+          <span class="hbar-track"><span class="hbar-fill" data-w="{{ r.w }}"></span></span>
+          <span class="hbar-value">{{ r.margin_label }} KES · {{ r.pct_label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    {# ---------------------------------------------------------------- buying vs selling #}
+    <section class="panel" aria-label="Buying vs selling price">
+      <h2>Buying vs selling price (KES per unit)</h2>
+      <p class="hint">Each bar is the selling price: the dark part is what we pay, the lime part is what we keep.</p>
+      <div class="hbars">
+        {% for r in view.price_bars %}
+        <div class="hbar{% if not r.sold %} not-sold{% endif %}" title="{{ r.item }}: sell {{ r.sell_label }} · buy {{ r.buy_label }} · +{{ r.margin_label }} ({{ r.pct_label }})">
+          <span class="hbar-name">{{ r.item }}</span>
+          <span class="hbar-track"><span class="hbar-sell" data-w="{{ r.w }}"><span class="hbar-buy" data-w="{{ r.buy_share }}"></span></span></span>
+          <span class="hbar-value">Sell {{ r.sell_label }} · Buy {{ r.buy_label }} · +{{ r.margin_label }} ({{ r.pct_label }})</span>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="hint chart-note">Ordered by selling price. Bar soap half bar and piece have a buying price of 0 (they are cut from the 1 kg bar), so they show a 100% margin.</p>
+    </section>
+    {% endif %}
+
+    {# ---------------------------------------------------------------- price changes #}
+    <section class="panel entries">
+      <h2>Price changes</h2>
+      <p class="hint">The latest changes, newest first. Future dates are scheduled and not in use yet.</p>
+      <div class="scroll-x">
+        <table class="stats-table">
+          <thead><tr>
+            <th scope="col">Applies from</th><th scope="col">Item</th><th scope="col">Selling</th>
+            {% if money_ok %}<th scope="col">Buying</th>{% endif %}
+            <th scope="col">Changed by</th><th scope="col">Note</th>
+          </tr></thead>
+          <tbody>
+          {% for p in view.log %}
+          <tr>
+            <td>{{ p.applies_from }}{% if p.applies_from > today.isoformat() %} <span class="pill blue">Scheduled</span>{% endif %}</td>
+            <th scope="row">{{ p.item }}</th>
+            <td class="num">{{ p.sell_label }}</td>
+            {% if money_ok %}<td class="num">{{ p.buy_label }}</td>{% endif %}
+            <td>{{ p.changed_by or '—' }}</td>
+            <td class="note">{{ p.note or '' }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="empty">No price changes yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+{% endblock %}
