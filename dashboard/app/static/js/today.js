@@ -122,6 +122,17 @@ function setupAddItem() {
   });
 }
 
+/* Orders page: "Cancel" undoes your typing (it is a reset button) and closes the panel. */
+function setupOrderPanels() {
+  document.querySelectorAll(".js-close-order").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const row = btn.closest("details");
+      setTimeout(() => { if (row) row.open = false; }, 0);
+    });
+  });
+}
+
+
 // Start everything once the page has loaded
 document.addEventListener("DOMContentLoaded", () => {
   setupSearch();
@@ -132,4 +143,5 @@ document.addEventListener("DOMContentLoaded", () => {
   setupBars();
   setupMetricTabs();
   setupChartTips();
+  setupOrderPanels();
 });
