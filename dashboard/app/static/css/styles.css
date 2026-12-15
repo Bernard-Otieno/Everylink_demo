@@ -411,6 +411,8 @@ a.menu-option { display: block; }
 /* slideshow: slow fade + gentle zoom (option A) */
 .login-photo .slide { opacity: 0; transform: scale(1.02); transition: opacity 1.6s ease, transform 0s linear 1.6s; }   /* zoom resets once hidden */
 .login-photo .slide.on { opacity: 1; transform: scale(1.12); transition: opacity 1.6s ease, transform 8s ease-out; }
+.login-photo .slide.first { animation: first-zoom 8s ease-out; }   /* the first photo zooms too, as the page opens */
+@keyframes first-zoom { from { transform: scale(1.02); } to { transform: scale(1.12); } }
 .slide-bars { display: flex; gap: 6px; margin-top: 22px; max-width: 320px; }
 .slide-bars i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .25); overflow: hidden; position: relative; }
 .slide-bars i::after { content: ""; position: absolute; inset: 0; width: 0; background: var(--lime); }

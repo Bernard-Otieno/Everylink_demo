@@ -138,6 +138,7 @@ function setupLoginSlides() {
   const slides = [...box.querySelectorAll(".slide")];
   const bars = [...box.querySelectorAll(".slide-bars i")];
   let i = 0;
+    slides[0].classList.add("first");     // start the first photo's zoom as the page opens
 
   function show(n) {
     slides.forEach((s, k) => s.classList.toggle("on", k === n));
