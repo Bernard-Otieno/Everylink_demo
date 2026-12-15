@@ -1,4 +1,4 @@
-{# Line icons drawn to match the Figma set. Use: {{ icon('trash', 16) }} #}
+{# Line icons drawn to match the Figma set (20px menu icons, 16px small icons). #}
 {% macro icon(name, size=20) -%}
 <svg class="ic ic-{{ name }}" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 {%- if name == 'today' -%}
@@ -33,12 +33,18 @@
 <path d="M2 6h11v10H2zM13 10h4l4 3.5V16h-8"/><circle cx="6" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/>
 {%- elif name == 'box' -%}
 <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5M8 5.2l8 4.6"/>
+{%- elif name == 'calendar' -%}
+<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>
+{%- elif name == 'check' -%}
+<path d="M5 12.5l4.5 4.5L19 7.5"/>
 {%- elif name == 'trash' -%}
 <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>
 {%- elif name == 'plus' -%}
 <circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>
 {%- elif name == 'logout' -%}
 <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/>
+{%- elif name == 'flag' -%}
+<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>
 {%- endif -%}
 </svg>
 {%- endmacro %}

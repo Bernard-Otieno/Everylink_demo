@@ -1,4 +1,3 @@
-"""Today's check: thin routes. Read what was clicked -> call the service -> show the page."""
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse, Response
 

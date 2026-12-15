@@ -13,11 +13,13 @@
         <p class="menu-title">MENU</p>
         <a class="menu-item{% if active == 'today' %} active{% endif %}" href="/today"{% if active == 'today' %} aria-current="page"{% endif %}>
           <span>{{ icon('today') }}Today’s check</span><span class="count">{{ nav.todays_orders or 0 }}</span></a>
-        <span class="menu-item soon" title="Coming soon"><span>{{ icon('orders') }}Orders</span><span class="count">{{ nav.open_orders or 0 }}</span></span>
+        <a class="menu-item{% if active == 'orders' %} active{% endif %}" href="/orders"{% if active == 'orders' %} aria-current="page"{% endif %}>
+          <span>{{ icon('orders') }}Orders</span><span class="count">{{ nav.open_orders or 0 }}</span></a>
         <a class="menu-item{% if active == 'stats' %} active{% endif %}" href="/statistics"{% if active == 'stats' %} aria-current="page"{% endif %}>
           <span>{{ icon('stats') }}Statistics</span></a>
         <a class="menu-item{% if active == 'stock' %} active{% endif %}" href="/stock"{% if active == 'stock' %} aria-current="page"{% endif %}>
-          <span>{{ icon('stock') }}Stock</span><span class="count">{{ nav.stock_alerts or 0 }}</span></a>        <span class="menu-item soon" title="Coming soon"><span>{{ icon('price') }}Prices</span></span>
+          <span>{{ icon('stock') }}Stock</span><span class="count">{{ nav.stock_alerts or 0 }}</span></a>
+        <span class="menu-item soon" title="Coming soon"><span>{{ icon('price') }}Prices</span></span>
         <span class="menu-item soon" title="Coming soon"><span>{{ icon('rider') }}Riders</span><span class="count">{{ nav.riders or 0 }}</span></span>
         <span class="menu-item soon" title="Coming soon"><span>{{ icon('customers') }}Customers</span><span class="count">{{ nav.customers or 0 }}</span></span>
       </nav>

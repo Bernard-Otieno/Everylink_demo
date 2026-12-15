@@ -99,5 +99,18 @@ class SupabaseClient:
             raise SupabaseError(_message(r))
         return r.json()
 
+    def select_range(self, token: str, table: str, columns: str, column: str, start: str, end: str,
+                     order: str | None = None) -> list[dict]:
+        """Rows where `column` is between start and end (both included), e.g. orders in a week."""
+        params = {"select": columns, "and": f"({column}.gte.{start},{column}.lte.{end})"}
+        if order:
+            params["order"] = order
+        r = self.http.get(f"{self.url}/rest/v1/{table}", headers=self._headers(token), params=params)
+        if r.status_code >= 400:
+            raise SupabaseError(_message(r))
+        return r.json()
+
+    
+
 
 supabase = SupabaseClient()

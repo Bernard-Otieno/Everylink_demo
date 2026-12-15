@@ -1,4 +1,3 @@
-"""Sign in and sign out."""
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 

@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Orders · Everylink{% endblock %}
+{% block body %}
+{% set nav = view.nav %}
+{% set active = "orders" %}
+<div class="app">
+
+  {% include "_sidebar.html" %}
+
+  <main class="main">
+    <header class="topbar">
+      {# search runs on the server, so it covers every page; it keeps the other filters #}
+      <form class="search" method="get" action="/orders" role="search">
+        {{ icon('search', 16) }}
+        <input type="search" name="q" value="{{ f.q }}" placeholder="Search keywords" aria-label="Search orders">
+        <input type="hidden" name="tab" value="{{ f.tab }}"><input type="hidden" name="rider" value="{{ f.rider }}">
+        <input type="hidden" name="from" value="{{ f.start }}"><input type="hidden" name="to" value="{{ f.end }}">
+      </form>
+      <div class="topbar-right">
+        <div class="dates">
+          <div class="date-line"><span>Today</span><span>{{ today.strftime('%Y.%m.%d.') }}</span></div>
+          <div class="date-line"><span>Latest update</span><span>{{ now.strftime('%Y.%m.%d.') }}</span></div>
+        </div>
+        <div class="hub">
+          <div class="hub-dot" aria-hidden="true"></div>
+          <div><p class="hub-name">Kilgoris hub</p><p class="hub-team">Field team</p></div>
+          {{ icon('down', 20) }}
+        </div>
+      </div>
+    </header>
+
+    <section class="title-row">
+      <div>
+        <p class="hello">Track all orders</p>
+        <h1>Orders</h1>
+      </div>
+      {% if user.is_admin %}
+      <a class="btn white" href="{{ f.query('/orders/export.csv', page=1) }}">{{ icon('export', 16) }}Export CSV</a>
+      {% endif %}
+    </section>
+
+    {% if flash %}
+    <div class="banner {{ 'error' if flash.kind == 'error' else 'ok' }}" role="status"><span>{{ flash.message }}</span></div>
+    {% endif %}
+    {% if error %}<div class="banner error" role="alert">{{ error }}</div>{% endif %}
+
+    {# ---------------------------------------------------------------- tabs + driver + dates #}
+    <div class="period-row">
+      <nav class="tabs" aria-label="Order status">
+        {% for t in view.tabs %}
+        <a class="tab{% if t.on %} on{% endif %}" href="{{ f.query(tab=t.key, page=1) }}"{% if t.on %} aria-current="page"{% endif %}>
+          {{ t.label }}<span class="tab-count">{{ t.count }}</span></a>
+        {% endfor %}
+      </nav>
+      <div class="filter-pills">
+        <details class="pop right">
+          <summary class="filter-pill">{{ icon('rider', 18) }}
+            {% set chosen = view.riders | selectattr('rider_id', 'equalto', f.rider) | first %}
+            <span>{{ chosen.name if chosen else 'All drivers' }}</span>{{ icon('down', 16) }}</summary>
+          <div class="pop-panel menu-list">
+            <a class="menu-option{% if not f.rider %} on{% endif %}" href="{{ f.query(rider='', page=1) }}">All drivers</a>
+            {% for r in view.riders %}
+            <a class="menu-option{% if r.rider_id == f.rider %} on{% endif %}" href="{{ f.query(rider=r.rider_id, page=1) }}">{{ r.name }}</a>
+            {% endfor %}
+          </div>
+        </details>
+        <details class="pop right">
+          <summary class="filter-pill">{{ icon('calendar', 18) }}
+            <span>{{ f.start.day }} {{ f.start.strftime('%b') }} – {{ f.end.day }} {{ f.end.strftime('%b') }}</span>{{ icon('down', 16) }}</summary>
+          <form class="pop-panel" method="get" action="/orders">
+            <p class="pop-title">Order dates</p>
+            <input type="hidden" name="tab" value="{{ f.tab }}"><input type="hidden" name="rider" value="{{ f.rider }}">
+            <input type="hidden" name="q" value="{{ f.q }}">
+            <label>From <input type="date" name="from" value="{{ f.start }}" required></label>
+            <label>To <input type="date" name="to" value="{{ f.end }}" required></label>
+            <button class="btn primary small" type="submit">Show orders</button>
+            <a class="link" href="{{ f.query(**{'from': '', 'to': '', 'page': 1}) }}">Back to this week</a>
+          </form>
+        </details>
+      </div>
+    </div>
+
+    {# ---------------------------------------------------------------- the table #}
+    <section class="table-card orders-table" aria-label="Orders">
+      <div class="ot th" role="row">
+        <span>Row</span><span>Date</span><span>Driver</span><span>Customer · items</span>
+        <span class="right">Value</span><span>Payment</span><span>Status</span><span></span>
+      </div>
+
+      {% for o in view.rows %}
+      <details class="order"{% if open_id == o.order_id %} open{% endif %}>
+        <summary class="ot" role="row">
+          <span class="muted">{{ o.number }}</span>
+          <span class="muted">{{ o.date_label }}</span>
+          <span class="cell">{{ o.rider_name or 'No rider yet' }}</span>
+          <span class="cust">
+            <span class="cell"><strong>{{ o.farmer_name }}</strong> <span class="muted">{{ o.farmer_id }}</span></span>
+            <span class="cell items">{{ o.items_summary or 'No items' }}</span>
+          </span>
+          <span class="right num value">{{ '{:,.0f}'.format(o.order_value) }}</span>
+          <span><span class="pill dot {{ o.payment_tone }}">{{ o.payment_label }}</span></span>
+          <span><span class="pill dot {{ o.delivery_tone }}">{{ o.delivery_label }}</span></span>
+          <span class="chev">{{ icon('down', 18) }}</span>
+        </summary>
+
+        {% if user.is_editor %}
+        {# after a refused save, show what was typed (d) instead of what is saved (o) #}
+        {% set d = draft if draft and draft.order_id == o.order_id else {} %}
+        {% set v_status = d.status or o.status %}
+        {% set v_amount = d.amount_paid if 'amount_paid' in d else ('%.0f' % o.amount_paid if o.amount_paid is not none else '') %}
+        {% set v_paid_by = d.paid_by if 'paid_by' in d else (o.paid_by or '') %}
+        {% set v_short = d.shortfall_type if d else o.shortfall_type %}
+        <form class="order-panel" method="post" action="/orders/{{ o.order_id }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="version" value="{{ o.version }}">
+          <input type="hidden" name="back" value="{{ f.query() }}">
+          <div class="panel-grid">
+            <label>Delivery status
+              {% if user.is_admin %}
+              <select name="status">
+                {% if o.status not in status_options | map('first') %}<option value="{{ o.status }}" selected>{{ o.delivery_label }}</option>{% endif %}
+                {% for value, label in status_options %}
+                <option value="{{ value }}"{% if value == v_status %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              {% else %}
+              <span class="field-ro">{{ o.delivery_label }} <span class="muted">· admins change status</span></span>
+              {% endif %}
+            </label>
+            <label>Total received (KES)
+              <span class="with-suffix">
+                <input type="number" name="amount_paid" min="0" step="any" value="{{ v_amount }}" placeholder="Not recorded">
+                <span class="suffix">of {{ '{:,.0f}'.format(o.order_value) }} due</span>
+              </span>
+            </label>
+            <label>{% if o.mpesa_codes %}Add another M-Pesa code{% else %}Add M-Pesa code{% endif %}
+              <input type="text" name="mpesa_code" maxlength="10" autocomplete="off" placeholder="e.g. UK2PSBNOL8" value="{{ d.mpesa_code or '' }}">
+              {% if o.mpesa_codes %}<span class="hint">On this order: {{ o.mpesa_codes | join(', ') }}</span>{% endif %}
+            </label>
+            <label>Paid by
+              <select name="paid_by">
+                <option value="">Not set</option>
+                <option value="customer"{% if v_paid_by == 'customer' %} selected{% endif %}>Customer</option>
+                <option value="rider"{% if v_paid_by == 'rider' %} selected{% endif %}>Rider{% if o.rider_name %} · {{ o.rider_name }}{% endif %}</option>
+                <option value="other"{% if v_paid_by == 'other' %} selected{% endif %}>Someone else</option>
+              </select>
+            </label>
+            <label>M-Pesa sender name (if different)
+              <input type="text" name="paid_by_name" maxlength="80" value="{{ d.paid_by_name if 'paid_by_name' in d else (o.paid_by_name or '') }}" placeholder="optional">
+            </label>
+            <fieldset class="short-type">
+              <legend>If paid less than due</legend>
+              <label class="choice"><input type="radio" name="shortfall_type" value="still_owed"{% if v_short == 'still_owed' %} checked{% endif %}> Still owed</label>
+              <label class="choice"><input type="radio" name="shortfall_type" value="discount"{% if v_short == 'discount' %} checked{% endif %}> Discount</label>
+            </fieldset>
+            <label class="wide">Note
+              <input type="text" name="note" maxlength="300" value="{{ d.note if 'note' in d else (o.note or '') }}" placeholder="e.g. will pay Friday · refund sent by M-Pesa">
+            </label>
+            {% if o.locked %}
+            <label class="wide">Reason for the change <span class="muted">(this order is already {{ o.delivery_label | lower }})</span>
+              <input type="text" name="reason" maxlength="200" required placeholder="e.g. customer sent the balance" value="{{ d.reason or '' }}">
+            </label>
+            {% endif %}
+          </div>
+          <div class="panel-foot">
+            <p class="hint">Customer stays {{ o.farmer_name }} ({{ o.farmer_id }}). “Paid by” only records who sent the money.</p>
+            <div class="panel-actions">
+              <button class="btn white small js-close-order" type="reset">Cancel</button>
+              <button class="btn primary small" type="submit">{{ icon('check', 16) }}Save changes</button>
+            </div>
+          </div>
+        </form>
+        {% else %}
+        <div class="order-panel read-only">
+          <p><span class="muted">Received</span> {{ '{:,.0f}'.format(o.amount_paid) if o.amount_paid is not none else 'Not recorded' }} of {{ '{:,.0f}'.format(o.order_value) }}</p>
+          <p><span class="muted">Paid by</span> {{ o.paid_by_label }}</p>
+          <p><span class="muted">Note</span> {{ o.note or '—' }}</p>
+        </div>
+        {% endif %}
+      </details>
+      {% else %}
+        {% if view.any_orders %}
+        <p class="empty">No orders match. <a class="link" href="/orders?from={{ f.start }}&to={{ f.end }}">Clear filters</a></p>
+        {% else %}
+        <p class="empty">No orders yet for these dates. {% if user.is_editor %}<a class="link" href="/today">+ Add new order</a>{% endif %}</p>
+        {% endif %}
+      {% endfor %}
+
+      <footer class="pager">
+        <span class="muted">{{ view.first }}–{{ view.last }} of {{ view.total }}</span>
+        <span class="pager-btns">
+          {% if view.has_prev %}<a class="page-btn" href="{{ f.query(page=f.page - 1) }}" aria-label="Previous page">{{ icon('left', 18) }}</a>
+          {% else %}<span class="page-btn off" aria-hidden="true">{{ icon('left', 18) }}</span>{% endif %}
+          {% if view.has_next %}<a class="page-btn dark" href="{{ f.query(page=f.page + 1) }}" aria-label="Next page">{{ icon('right', 18) }}</a>
+          {% else %}<span class="page-btn off" aria-hidden="true">{{ icon('right', 18) }}</span>{% endif %}
+        </span>
+      </footer>
+    </section>
+  </main>
+</div>
+{% endblock %}
