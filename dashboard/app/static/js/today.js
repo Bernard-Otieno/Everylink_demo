@@ -131,7 +131,29 @@ function setupOrderPanels() {
     });
   });
 }
+/* Login page: the photos change every 6 seconds (fade + slow zoom is in the CSS). */
+function setupLoginSlides() {
+  const box = document.querySelector(".js-slides");
+  if (!box) return;
+  const slides = [...box.querySelectorAll(".slide")];
+  const bars = [...box.querySelectorAll(".slide-bars i")];
+  let i = 0;
 
+  function show(n) {
+    slides.forEach((s, k) => s.classList.toggle("on", k === n));
+    bars.forEach((b, k) => {
+      b.classList.remove("on");
+      b.classList.toggle("done", k < n);
+    });
+    void bars[n].offsetWidth;          // restart the progress bar
+    bars[n].classList.add("on");
+  }
+  setInterval(() => {
+    if (document.hidden) return;       // don't run while the tab is in the background
+    i = (i + 1) % slides.length;
+    show(i);
+  }, 6000);
+}
 
 // Start everything once the page has loaded
 document.addEventListener("DOMContentLoaded", () => {
@@ -144,4 +166,5 @@ document.addEventListener("DOMContentLoaded", () => {
   setupMetricTabs();
   setupChartTips();
   setupOrderPanels();
+  setupLoginSlides();
 });

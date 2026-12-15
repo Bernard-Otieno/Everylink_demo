@@ -407,7 +407,16 @@ a.menu-option { display: block; }
 /* ---------------- login page: photo left, route + card right */
 .login-split { min-height: 100vh; display: flex; background: var(--charcoal); }
 .login-photo { flex: 1; position: relative; overflow: hidden; border-radius: 28px; margin: 16px 0 16px 16px; min-height: 360px; }
-.login-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.login-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+/* slideshow: slow fade + gentle zoom (option A) */
+.login-photo .slide { opacity: 0; transform: scale(1.02); transition: opacity 1.6s ease, transform 0s linear 1.6s; }   /* zoom resets once hidden */
+.login-photo .slide.on { opacity: 1; transform: scale(1.12); transition: opacity 1.6s ease, transform 8s ease-out; }
+.slide-bars { display: flex; gap: 6px; margin-top: 22px; max-width: 320px; }
+.slide-bars i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .25); overflow: hidden; position: relative; }
+.slide-bars i::after { content: ""; position: absolute; inset: 0; width: 0; background: var(--lime); }
+.slide-bars i.done::after { width: 100%; }
+.slide-bars i.on::after { animation: bar-fill 6s linear forwards; }
+@keyframes bar-fill { to { width: 100%; } }
 .login-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(20, 26, 27, .85) 0%, rgba(20, 26, 27, 0) 45%); }
 .login-photo-text { position: absolute; left: 48px; right: 48px; bottom: 48px; z-index: 1; }
 .eyebrow { color: var(--lime); font-size: 14px; font-weight: 600; letter-spacing: 0.04em; margin-bottom: 10px; }
@@ -440,6 +449,8 @@ a.menu-option { display: block; }
 @keyframes drift { from { transform: translateX(8px); } to { transform: translateX(-8px); } }
 @media (prefers-reduced-motion: reduce) {
   .login-route * { animation: none !important; }
+  .login-photo .slide { transition: none !important; animation: none !important; transform: none !important; }
+  .slide-bars i.on::after { animation: none !important; width: 100%; }
 }
 
 /* phones: photo becomes a band on top */

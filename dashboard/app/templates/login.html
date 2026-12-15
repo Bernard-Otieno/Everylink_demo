@@ -4,17 +4,22 @@
 <main class="login-split">
 
   {# ---- left: the photo + headline #}
-  <section class="login-photo">
-    <img src="/static/img/login-photo.jpg" alt="An Everylink rider showing order cards to farmers">
+  <section class="login-photo js-slides" aria-label="Everylink in the field">
+    <img class="slide on" src="/static/img/login-photo.jpg" alt="An Everylink rider showing order cards to farmers">
+    <img class="slide" src="/static/img/login-2.jpg" alt="A milk-route tricycle on the road to Kilgoris" loading="lazy">
+    <img class="slide" src="/static/img/login-3.jpg" alt="A farmer looking at an Everylink order card" loading="lazy">
+    <img class="slide" src="/static/img/login-4.jpg" alt="Farmers meeting the Everylink team under a tree" loading="lazy">
+    <img class="slide" src="/static/img/login-5.jpg" alt="Riders with their tricycles, ready for the route" loading="lazy">
     <div class="login-photo-text">
-      <p class="eyebrow">KILGORIS HUB</p>
-      <p class="login-headline">Household goods on the milk route.</p>
+      <p class="eyebrow">ORDER TODAY</p>
+      <p class="login-headline">Get it tomorrow, with your milk collection.</p>
+      <div class="slide-bars" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
     </div>
   </section>
 
   {# ---- right: route drawing + sign-in card #}
   <section class="login-side">
-        <svg class="login-route" viewBox="0 0 632 380" fill="none" stroke="#EBFA91" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg class="login-route" viewBox="0 0 632 380" fill="none" stroke="#EBFA91" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <g class="hills">
         <path d="M-40 250 C90 170 170 190 250 230 S420 170 520 200 S600 230 672 210" stroke="#31393A"/>
         <path d="M-40 300 C120 250 230 290 330 280 S520 250 672 290" stroke="#31393A"/>
