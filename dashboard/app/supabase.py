@@ -3,11 +3,13 @@
 Every data call is made WITH THE SIGNED-IN PERSON'S TOKEN, so the database's
 own rules (RLS, Steps 3-5) decide what they may see and change.
 """
+import time
 from typing import Any
 
 import httpx
 
 from .config import settings
+from .services.timing import record
 
 
 class SupabaseError(Exception):
@@ -24,13 +26,21 @@ def _message(resp: httpx.Response) -> str:
                 or body.get("error") or f"Error {resp.status_code}")
     return str(body)
 
+def _started(request: httpx.Request) -> None:
+    request.extensions["started"] = time.perf_counter()
+
+
+def _finished(response: httpx.Response) -> None:
+    """Note the call for the page timing log: the table or function name and how long it took."""
+    request = response.request
+    record(request.url.path.rsplit("/", 1)[-1], (time.perf_counter() - request.extensions["started"]) * 1000)
+
 
 class SupabaseClient:
     def __init__(self, url: str = settings.supabase_url, anon_key: str = settings.supabase_anon_key):
         self.url = url
         self.anon_key = anon_key
-        self.http = httpx.Client(timeout=15)
-
+        self.http = httpx.Client(timeout=15, event_hooks={"request": [_started], "response": [_finished]})
     # ------------------------------------------------------------ sign-in
     def sign_in(self, email: str, password: str) -> dict:
         r = self.http.post(f"{self.url}/auth/v1/token", params={"grant_type": "password"},

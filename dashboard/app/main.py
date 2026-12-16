@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import check_settings
 from .routers import auth, stats, today, stock, orders, prices, riders
 from .services.security import setup_security
+from .services.timing import setup_timing
 
 check_settings()
 
