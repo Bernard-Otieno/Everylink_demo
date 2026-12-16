@@ -1,4 +1,5 @@
-{# Sidebar shared by every page. Needs: user, csrf, nav, active ("today", "stats", ...) #}
+{# Sidebar shared by every page. Needs: user, csrf, nav, active ("today", "stats", ...)
+   Numbers = things that need attention (Step 15); a badge hides when it is 0. #}
 {% from "_icons.html" import icon %}
   {# phones: slim top bar with the menu button; the sidebar slides in over the page #}
   <header class="mobile-bar">
@@ -20,18 +21,18 @@
       <nav class="menu" aria-label="Main menu">
         <p class="menu-title">MENU</p>
         <a class="menu-item{% if active == 'today' %} active{% endif %}" href="/today"{% if active == 'today' %} aria-current="page"{% endif %} title="Today’s check">
-          <span>{{ icon('today') }}<span class="label">Today’s check</span></span><span class="count">{{ nav.todays_orders or 0 }}</span></a>
+          <span>{{ icon('today') }}<span class="label">Today’s check</span></span>{% if nav.today_open %}<span class="count todo" title="{{ nav.today_open }} of today's orders not delivered yet">{{ nav.today_open }}</span>{% endif %}</a>
         <a class="menu-item{% if active == 'orders' %} active{% endif %}" href="/orders"{% if active == 'orders' %} aria-current="page"{% endif %} title="Orders">
-          <span>{{ icon('orders') }}<span class="label">Orders</span></span><span class="count">{{ nav.open_orders or 0 }}</span></a>
+          <span>{{ icon('orders') }}<span class="label">Orders</span></span>{% if nav.payment_issues %}<span class="count alert" title="{{ nav.payment_issues }} orders with a payment issue">{{ nav.payment_issues }}</span>{% endif %}</a>
         <a class="menu-item{% if active == 'stats' %} active{% endif %}" href="/statistics"{% if active == 'stats' %} aria-current="page"{% endif %} title="Statistics">
           <span>{{ icon('stats') }}<span class="label">Statistics</span></span></a>
         <a class="menu-item{% if active == 'stock' %} active{% endif %}" href="/stock"{% if active == 'stock' %} aria-current="page"{% endif %} title="Stock">
-          <span>{{ icon('stock') }}<span class="label">Stock</span></span><span class="count">{{ nav.stock_alerts or 0 }}</span></a>
+          <span>{{ icon('stock') }}<span class="label">Stock</span></span>{% if nav.stock_alerts %}<span class="count alert" title="{{ nav.stock_alerts }} items negative or needing a reorder">{{ nav.stock_alerts }}</span>{% endif %}</a>
         <a class="menu-item{% if active == 'prices' %} active{% endif %}" href="/prices"{% if active == 'prices' %} aria-current="page"{% endif %} title="Prices">
           <span>{{ icon('price') }}<span class="label">Prices</span></span></a>
         <a class="menu-item{% if active == 'riders' %} active{% endif %}" href="/riders"{% if active == 'riders' %} aria-current="page"{% endif %} title="Riders">
-          <span>{{ icon('rider') }}<span class="label">Riders</span></span><span class="count">{{ nav.riders or 0 }}</span></a>
-        <span class="menu-item soon" title="Customers (coming soon)"><span>{{ icon('customers') }}<span class="label">Customers</span></span><span class="count">{{ nav.customers or 0 }}</span></span>
+          <span>{{ icon('rider') }}<span class="label">Riders</span></span>{% if nav.waiting_rider %}<span class="count todo" title="{{ nav.waiting_rider }} orders waiting for a rider">{{ nav.waiting_rider }}</span>{% endif %}</a>
+        <span class="menu-item soon" title="Customers (coming soon)"><span>{{ icon('customers') }}<span class="label">Customers</span></span>{% if nav.customers_owing %}<span class="count alert" title="{{ nav.customers_owing }} customers who still owe money">{{ nav.customers_owing }}</span>{% endif %}</span>
       </nav>
     </div>
     <div class="user-sheet">

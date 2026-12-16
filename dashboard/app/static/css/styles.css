@@ -41,6 +41,9 @@ button, input, select { font: inherit; letter-spacing: inherit; color: inherit; 
                     color: var(--g200); font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
 .menu-item.active { background: var(--lime); color: var(--charcoal); font-weight: 600; }
 .menu-item.active .count { background: var(--charcoal); color: var(--lime); }
+.menu-item .count.todo { background: var(--lime); color: var(--charcoal); font-weight: 600; }      /* to do */
+.menu-item .count.alert { background: var(--red); color: var(--white); font-weight: 600; }        /* problem */
+.menu-item.active .count.todo { background: var(--charcoal); color: var(--lime); }
 .menu-item.soon { cursor: default; opacity: .75; }
 .user-sheet { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--g850); }
 .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--g800); color: var(--lime); display: grid;
