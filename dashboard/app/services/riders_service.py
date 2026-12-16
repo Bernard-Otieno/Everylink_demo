@@ -3,6 +3,7 @@ from datetime import date, timedelta
 
 from ..session import User
 from ..supabase import supabase
+from .parallel import together
 from .stats_service import PERIODS, parse_date, period_label, period_range, short_date, step
 from .today_service import today_eat
 
@@ -20,11 +21,11 @@ class RidersView:
     unit: str = "day"                                  # bar = day, week or month
     buckets: list[dict] = field(default_factory=list)  # [{start, label, running}] shared by every chart
     cards: list[dict] = field(default_factory=list)
-                                
+    waiting: list[dict] = field(default_factory=list)  # orders with no rider yet (each one links to its order)
     grid: list[dict] = field(default_factory=list)     # one row per rider for the week grid
     totals: list[int] = field(default_factory=list)    # "All riders" row
     grid_max: int = 1
-    nav: dict = field(default_factory=dict)
+
 
 def _buckets(start: date, end: date, today: date) -> tuple[list[dict], str]:
     """The bars for the period: per day up to 31 days, per week up to ~6 months, else per month.
@@ -84,20 +85,27 @@ def load_riders(user: User, key: str, on: str | None = None,
         nxt = step(key, anchor, 1)
         view.next_date = nxt if period_range(key, nxt, today, first_day)[0] <= today else None
 
+    # ---- the period's numbers, both at once
+    p = {"p_from": start.isoformat(), "p_to": end.isoformat()}
+    got = together(
+        days=lambda: supabase.rpc(user.token, "rider_days", p),
+        stats=lambda: supabase.rpc(user.token, "rider_stats", p),
+    )
+
     # ---- 2. orders per rider per bar
     view.buckets, view.unit = _buckets(start, full_end if key != "all" else end, today)   # whole period, future bars empty
     per_rider: dict[str | None, list[int]] = {}
-    for d in supabase.rpc(user.token, "rider_days", {"p_from": start.isoformat(), "p_to": end.isoformat()}) or []:
+    for d in got["days"] or []:
         counts = per_rider.setdefault(d["rider_id"], [0] * len(view.buckets))
         counts[_bucket_index(date.fromisoformat(d["day"]), view.buckets)] += int(d["orders"])
-        if per_rider.get(None):                            # orders with no rider: list them so each can be opened
-            view.waiting = [_waiting_link(o) for o in supabase.select_range(
-                user.token, "v_orders", "order_id,order_date,farmer_name,rider_id,status", "order_date",
-                start.isoformat(), end.isoformat(), order="order_date,order_id")
-                if o["rider_id"] is None and o["status"] != "cancelled"]
+    if per_rider.get(None):                            # orders with no rider: list them so each can be opened
+        view.waiting = [_waiting_link(o) for o in supabase.select_range(
+            user.token, "v_orders", "order_id,order_date,farmer_name,rider_id,status", "order_date",
+            start.isoformat(), end.isoformat(), order="order_date,order_id")
+            if o["rider_id"] is None and o["status"] != "cancelled"]
 
     # ---- 3. one card per rider
-    stats = supabase.rpc(user.token, "rider_stats", {"p_from": start.isoformat(), "p_to": end.isoformat()}) or []
+    stats = got["stats"] or []
     for r in stats:
         counts = per_rider.get(r["rider_id"], [0] * len(view.buckets))
         top = max(counts, default=0) or 1
@@ -115,8 +123,6 @@ def load_riders(user: User, key: str, on: str | None = None,
     view.totals = [sum(col) for col in zip(*(r["counts"] for r in view.grid))] if view.grid else []
     view.grid_max = max((n for r in view.grid for n in r["counts"]), default=1) or 1
 
-    nav = supabase.select(user.token, "v_nav_counts", "*")
-    view.nav = nav[0] if nav else {}
     return view
 
 

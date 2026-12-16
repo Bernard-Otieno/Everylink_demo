@@ -5,6 +5,7 @@ from datetime import date
 
 from ..session import User
 from ..supabase import supabase
+from .parallel import together
 
 # sort key -> (tab label, how to sort the price list)
 SORTS = {
@@ -22,6 +23,7 @@ def money(value) -> str:
     n = float(value)
     return f"{n:,.0f}" if n == int(n) else f"{n:,.1f}"
 
+
 @dataclass
 class PricesView:
     sort: str = "group"
@@ -33,7 +35,7 @@ class PricesView:
     items: list[dict] = field(default_factory=list)        # the "Change a price" dropdown
     count: int = 0
     goods: int = 0                                         # number of product groups
-    nav: dict = field(default_factory=dict)
+
 
 def _note(r: dict, stock: dict, sold: int) -> tuple[str, str]:
     """The small grey/orange/red line under an item name: (text, tone)."""
@@ -50,23 +52,35 @@ def _note(r: dict, stock: dict, sold: int) -> tuple[str, str]:
 
 
 def _size_of(item: str, group: str) -> str:
-        """'Bar soap 1 kg bar' in the 'Bar soap' group -> '1 kg bar' (keeps table cells short)."""
-        return item[len(group):].strip() if group and item.startswith(group) else item
+    """'Bar soap 1 kg bar' in the 'Bar soap' group -> '1 kg bar' (keeps table cells short)."""
+    return item[len(group):].strip() if group and item.startswith(group) else item
 
 
 def _next_change(p: dict) -> str:
-        """'→ 175 from 20 Dec' when a new price is already scheduled."""
-        if not p.get("next_change_on"):
-            return ""
-        d = date.fromisoformat(p["next_change_on"])
-        return f"→ {money(p['next_sell_price'])} from {d.day} {d:%b}"
+    """'→ 175 from 20 Dec' when a new price is already scheduled."""
+    if not p.get("next_change_on"):
+        return ""
+    d = date.fromisoformat(p["next_change_on"])
+    return f"→ {money(p['next_sell_price'])} from {d.day} {d:%b}"
+
+
 def load_prices(user: User, sort: str) -> PricesView:
     """Everything the Prices page needs."""
     view = PricesView(sort=sort if sort in SORTS else "group")
-    prices = supabase.select(user.token, "v_prices", "*", order="sort_order")
-    sold = {s["good_id"]: s for s in supabase.rpc(user.token, "stats_by_item", {"p_from": None, "p_to": None})}
-    stock = {s["good_id"]: s for s in supabase.select(user.token, "v_stock", "good_id,status,on_hand,available,see_item")}
-    names = {g["good_id"]: g["name"] for g in supabase.select(user.token, "goods", "good_id,name,size")}
+    calls = {
+        "prices": lambda: supabase.select(user.token, "v_prices", "*", order="sort_order"),
+        "sold": lambda: supabase.rpc(user.token, "stats_by_item", {"p_from": None, "p_to": None}),
+        "stock": lambda: supabase.select(user.token, "v_stock", "good_id,status,on_hand,available,see_item"),
+        "goods": lambda: supabase.select(user.token, "goods", "good_id,name,size"),
+        "log": lambda: supabase.select(user.token, "v_price_log", "*", order="entered_at.desc"),
+    }
+    if user.can_see_money:
+        calls["summary"] = lambda: supabase.rpc(user.token, "stats_summary", {"p_from": None, "p_to": None})
+    got = together(**calls)
+    prices = got["prices"]
+    sold = {s["good_id"]: s for s in got["sold"]}
+    stock = {s["good_id"]: s for s in got["stock"]}
+    names = {g["good_id"]: g["name"] for g in got["goods"]}
 
     # ---- 1. one row per item
     rows = []
@@ -106,8 +120,7 @@ def load_prices(user: User, sort: str) -> PricesView:
 
     # ---- 3. cards + charts: only for people who may see buying prices
     if user.can_see_money:
-        summary = supabase.rpc(user.token, "stats_summary", {"p_from": None, "p_to": None})
-        summary = summary[0] if summary else {}
+        summary = got["summary"][0] if got["summary"] else {}
         top = max(sold.values(), key=lambda s: s["margin"] or 0, default=None)
         priced = [r for r in rows if r["margin_pct"] is not None and (r["buy"] or 0) > 0]
         thin = min(priced, key=lambda r: r["margin_pct"], default=None)
@@ -125,11 +138,8 @@ def load_prices(user: User, sort: str) -> PricesView:
 
     # ---- 4. recent changes + sidebar numbers
     view.log = [p | {"sell_label": money(p["sell_price"]), "buy_label": money(p["buy_price"])}
-                for p in supabase.select(user.token, "v_price_log", "*", order="entered_at.desc")[:15]]
-    nav = supabase.select(user.token, "v_nav_counts", "*")
-    view.nav = nav[0] if nav else {}
+                for p in got["log"][:15]]
     return view
-
 
 
 def set_price(user: User, form: dict) -> str:

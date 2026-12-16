@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 
 from ..session import User
 from ..supabase import SupabaseError, supabase
+from .parallel import together
 from .today_service import today_eat
 
 # status -> (pill text, pill colour, place in the table: problems first)
@@ -22,24 +23,25 @@ def count(value) -> str:
     return str(int(n)) if n == int(n) else f"{n:.1f}"
 
 
-
 @dataclass
 class StockView:
     rows: list[dict] = field(default_factory=list)       # one per item, problems first
     alerts: dict = field(default_factory=dict)           # the three cards
     entries: list[dict] = field(default_factory=list)    # recent purchases / adjustments
     goods: list[dict] = field(default_factory=list)      # items for the forms (whole packs only)
-    nav: dict = field(default_factory=dict)
-
-
 
 
 def load_stock(user: User) -> StockView:
     """Everything the Stock page needs."""
     view = StockView()
+    got = together(
+        stock=lambda: supabase.select(user.token, "v_stock", "*"),
+        alerts=lambda: supabase.select(user.token, "v_stock_alerts", "*"),
+        entries=lambda: supabase.select(user.token, "v_stock_entries", "*", order="entry_date.desc,log_id.desc"),
+    )
 
     # ---- 1. the table
-    for r in supabase.select(user.token, "v_stock", "*"):
+    for r in got["stock"]:
         label, tone, rank = STATUS.get(r["status"], (r["status"], "gray", 9))
         view.rows.append({
             "good_id": r["good_id"], "item": r["item"], "sort": (rank, r["sort_order"] or 0),
@@ -52,18 +54,16 @@ def load_stock(user: User) -> StockView:
     view.rows.sort(key=lambda r: r["sort"])
 
     # ---- 2. the cards
-    alerts = supabase.select(user.token, "v_stock_alerts", "*")
-    view.alerts = alerts[0] if alerts else {}
+    view.alerts = got["alerts"][0] if got["alerts"] else {}
 
     # ---- 3. recent entries, newest first
-    view.entries = supabase.select(user.token, "v_stock_entries", "*", order="entry_date.desc,log_id.desc")[:20]
+    view.entries = got["entries"][:20]
 
     # ---- 4. items for the forms + sidebar numbers
     view.goods = [{"good_id": r["good_id"], "item": r["item"]} for r in view.rows if r["editable"]]
     view.goods.sort(key=lambda g: g["item"])
-    nav = supabase.select(user.token, "v_nav_counts", "*")
-    view.nav = nav[0] if nav else {}
     return view
+
 
 def record_purchase(user: User, form: dict) -> str:
     """Stock bought + what was paid, saved together. Returns the new entry's ID."""

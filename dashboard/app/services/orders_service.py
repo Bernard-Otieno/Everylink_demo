@@ -6,6 +6,7 @@ from datetime import date, timedelta
 
 from ..session import User
 from ..supabase import supabase
+from .parallel import together
 from .today_service import DELIVERY_LABELS, DELIVERY_TONE, PAYMENT_TONE, STATUS_CHOICES, _paid_by, today_eat
 
 PAGE_SIZE = 50
@@ -20,6 +21,7 @@ TABS = {
     "issues":        ("Payment issues",    lambda o: bool(o["payment_issue"])),
     "cancelled":     ("Cancelled",         lambda o: o["status"] == "cancelled"),
 }
+
 
 @dataclass
 class Filters:
@@ -55,6 +57,7 @@ def make_filters(tab: str | None, rider: str | None, start: str | None, end: str
     return Filters(tab=tab if tab in TABS else "all", rider=rider or "", start=s, end=e,
                    q=(q or "").strip(), page=p)
 
+
 @dataclass
 class OrdersView:
     filters: Filters
@@ -62,7 +65,6 @@ class OrdersView:
     total: int = 0                                       # rows in the tab, all pages
     tabs: list[dict] = field(default_factory=list)       # label + count per tab
     riders: list[dict] = field(default_factory=list)
-    nav: dict = field(default_factory=dict)
     first: int = 0
     last: int = 0
     has_prev: bool = False
@@ -93,17 +95,27 @@ def _row(o: dict) -> dict:
         "locked": o["status"] in ("delivered", "part_delivered", "returned"),
     }
 
-def _filtered(user: User, f: Filters) -> tuple[list[dict], list[dict]]:
+
+def _period(user: User, f: Filters) -> list[dict]:
+    """Every order in the chosen dates, newest first."""
+    return supabase.select_range(user.token, "v_orders", "*", "order_date",
+                                 f.start.isoformat(), f.end.isoformat(), order="order_date.desc,order_id.desc")
+
+
+def _filtered(user: User, f: Filters, period: list[dict] | None = None) -> tuple[list[dict], list[dict]]:
     """(orders in the period after search + driver, orders in the period)."""
-    period = supabase.select_range(user.token, "v_orders", "*", "order_date",
-                                   f.start.isoformat(), f.end.isoformat(), order="order_date.desc,order_id.desc")
+    period = _period(user, f) if period is None else period
     return [o for o in period if _matches(o, f)], period
 
 
 def load_orders(user: User, f: Filters) -> OrdersView:
     """Everything the Orders page needs."""
     view = OrdersView(filters=f)
-    matching, period = _filtered(user, f)
+    got = together(
+        period=lambda: _period(user, f),
+        riders=lambda: supabase.select(user.token, "riders", "rider_id,name"),
+    )
+    matching, period = _filtered(user, f, got["period"])
     view.any_orders = bool(period)
 
     # ---- tabs: each count uses every filter except its own tab
@@ -121,10 +133,9 @@ def load_orders(user: User, f: Filters) -> OrdersView:
     view.has_prev, view.has_next = f.page > 1, f.page < pages
 
     # ---- driver dropdown + sidebar numbers
-    view.riders = sorted(supabase.select(user.token, "riders", "rider_id,name"), key=lambda r: r["name"])
-    nav = supabase.select(user.token, "v_nav_counts", "*")
-    view.nav = nav[0] if nav else {}
+    view.riders = sorted(got["riders"], key=lambda r: r["name"])
     return view
+
 
 def save_order(user: User, order_id: str, form: dict) -> None:
     """The edit panel. The database checks everything, including 'someone else changed it'."""

@@ -1,7 +1,8 @@
-{# Sidebar shared by every page. Needs: user, csrf, nav, active ("today", "stats", ...)
+{# Sidebar shared by every page. Needs: user, csrf, active ("today", "stats", ...)
    Numbers = things that need attention (Step 15); a badge hides when it is 0. #}
 {% from "_icons.html" import icon %}
 {% from "_help.html" import hint with context %}
+{% set nav = nav_counts(user) %}
   {# phones: slim top bar with the menu button; the sidebar slides in over the page #}
   <header class="mobile-bar">
     <button class="icon-btn dark js-menu-open" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">{{ icon('menu', 22) }}</button>

@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import check_settings
 from .routers import auth, stats, today, stock, orders, prices, riders
 from .services.security import setup_security
+from .services.nav_service import setup_nav_cache
 from .services.timing import setup_timing
 
 check_settings()
@@ -14,6 +15,7 @@ check_settings()
 app = FastAPI(title="Everylink", docs_url=None, redoc_url=None, openapi_url=None)
 setup_security(app)
 setup_timing(app)
+setup_nav_cache(app)
 
 app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
 app.include_router(auth.router)

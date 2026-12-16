@@ -67,9 +67,11 @@ def _fresh_token(request: Request) -> str:
         s["auth_uid"] = s.get("auth_uid") or uid
     return s["access_token"]
 
+CHECK_EVERY = 60   # seconds: how long we trust the last "who is this" check (role, active)
 
-def current_user(request: Request) -> User:
-    token = _fresh_token(request)
+
+def _look_up_me(request: Request, token: str) -> dict:
+    """Ask the database who this person is. Signs them out if they are not an active user."""
     try:
         rows = supabase.select(token, "users", "user_id,name,role,can_see_money,is_active",
                                {"auth_user_id": request.session.get("auth_uid")})
@@ -77,12 +79,22 @@ def current_user(request: Request) -> User:
         request.session.clear()
         raise NotSignedIn()
     me = [r for r in rows if r.get("is_active")]
-    if not me:                        # login exists but no active Everylink user
+    if not me:
         request.session.clear()
         raise NotSignedIn()
     row = me[0]
-    return User(token=token, user_id=row["user_id"], name=row["name"], role=row["role"],
-                can_see_money=bool(row["can_see_money"]) or row["role"] == "admin")
+    return {"user_id": row["user_id"], "name": row["name"], "role": row["role"],
+            "can_see_money": bool(row["can_see_money"]) or row["role"] == "admin"}
+
+
+def current_user(request: Request) -> User:
+    """Who is signed in. Checked with the database at most once a minute; kept in the signed cookie meanwhile."""
+    token = _fresh_token(request)
+    me, checked = request.session.get("me"), request.session.get("me_checked", 0)
+    if not me or time.time() - checked > CHECK_EVERY:
+        me = _look_up_me(request, token)
+        request.session["me"], request.session["me_checked"] = me, int(time.time())
+    return User(token=token, **me)
 
 
 def csrf_token(request: Request) -> str:
@@ -98,7 +110,11 @@ async def check_csrf(request: Request) -> None:
 
 
 def require_user(request: Request) -> User:
-    return current_user(request)
+    user = current_user(request)
+    if request.method == "GET":                     # pages: start counting the menu badges right away
+        from .services.nav_service import start_counting   # here, not at the top: nav_service imports this file
+        start_counting(user)
+    return user
 
 
 def require_editor(user: User = Depends(require_user)) -> User:

@@ -1,8 +1,3 @@
-"""Everything the Statistics page reads.
-
-The numbers come from the database (Step 4 stats functions); this file picks the
-period, asks, and shapes the answers for the page (chart points, bars, % change).
-"""
 import csv
 import io
 from dataclasses import dataclass, field
@@ -10,10 +5,10 @@ from datetime import date, timedelta
 
 from ..session import User
 from ..supabase import supabase
+from .parallel import together
 from .today_service import today_eat
 
 PERIODS = [("day", "Day"), ("week", "Week"), ("month", "Month"), ("year", "Year"), ("all", "All time"), ("custom", "Custom")]
-SERIES = ("sales", "margin", "orders")                    # the chart's three tabs
 
 
 def parse_date(value: str | None, fallback: date) -> date:
@@ -23,7 +18,7 @@ def parse_date(value: str | None, fallback: date) -> date:
     except ValueError:
         return fallback
 
-    
+
 def period_range(key: str, anchor: date, today: date, first_day: date,
                  custom_from: date | None = None, custom_to: date | None = None) -> tuple[date, date]:
     """The full period that contains `anchor`: day, week (Mon-Sun), month, year, all time or a custom range."""
@@ -42,6 +37,7 @@ def period_range(key: str, anchor: date, today: date, first_day: date,
         return start, end
     return first_day, today
 
+
 def step(key: str, anchor: date, direction: int) -> date:
     """The ‹ › arrows: the same kind of period, one back (-1) or one forward (+1)."""
     if key == "day":
@@ -54,6 +50,7 @@ def step(key: str, anchor: date, direction: int) -> date:
     if key == "year":
         return date(anchor.year + direction, 1, 1)
     return anchor
+
 
 def period_label(key: str, start: date, end: date) -> str:
     """'Mon 7 Dec 2026', '7 – 13 Dec 2026', 'December 2026', '2026', 'All time'."""
@@ -83,10 +80,14 @@ def change(now, before) -> dict | None:
     pct = round((float(now) - float(before)) / float(before) * 100, 1)
     return {"pct": abs(pct), "up": pct >= 0}
 
+
 def short_date(value: str) -> str:
     """'2026-12-07' -> '7 Dec' (works on Windows too)."""
     d = date.fromisoformat(str(value)[:10])
     return f"{d.day} {d:%b}"
+
+
+SERIES = ("sales", "margin", "orders")                    # the chart's three tabs
 
 
 def group_days(days: list[dict]) -> tuple[list[dict], str]:
@@ -116,6 +117,7 @@ def nice_top(value: float, smallest: int = 1000) -> tuple[int, int]:
             return int(-(-value // step) * step), step
     return int(value), int(value / 4)
 
+
 def smooth(points: list[dict]) -> str:
     """A soft curve through the points (like the design), not sharp zig-zags."""
     if len(points) < 3:
@@ -128,7 +130,6 @@ def smooth(points: list[dict]) -> str:
         c2x, c2y = p2["x"] - (p3["x"] - p1["x"]) / 6, p2["y"] - (p3["y"] - p1["y"]) / 6
         d += f' C{c1x:.1f} {c1y:.1f} {c2x:.1f} {c2y:.1f} {p2["x"]} {p2["y"]}'
     return d
-
 
 
 def chart(days: list[dict], width: int = 720, height: int = 300) -> dict:
@@ -168,9 +169,10 @@ def chart(days: list[dict], width: int = 720, height: int = 300) -> dict:
     return {"series": series, "labels": labels, "xs": xs, "unit": unit,
             "width": width, "height": height, "bottom": bottom, "top": top}
 
+
 @dataclass
 class StatsView:
-    key: str                                               # which tab: all / week / month / year
+    key: str                                               # which tab: day / week / month / year / all / custom
     start: date
     end: date
     label: str = ""                                        # "7 – 13 Dec 2026"
@@ -178,18 +180,13 @@ class StatsView:
     prev_date: date | None = None                          # ‹ arrow (None = no arrow)
     next_date: date | None = None                          # › arrow (None = already at today)
     is_current: bool = True                                # False = looking at the past
-    summary: dict = field(default_factory=dict)            # headline numbers + strip
-    changes: dict = field(default_factory=dict)            # ↗ / ↘ vs previous period
-    chart: dict = field(default_factory=dict)              # sales per day
-    items: list = field(default_factory=list)              # units sold by item (top 5)
-    riders: list = field(default_factory=list)             # sales by rider (top 5)
-    prefs: dict = field(default_factory=dict)              # delivery preference counts
-    issues: dict = field(default_factory=dict)             # "Issue reported" for the period
-    unsold: list = field(default_factory=list)             # items not sold in the period
-    total_units: int = 0                                   # units sold in the period
-    nav: dict = field(default_factory=dict)                # sidebar numbers
-    
-
+    summary: dict = field(default_factory=dict)
+    changes: dict = field(default_factory=dict)
+    chart: dict = field(default_factory=dict)
+    items: list = field(default_factory=list)
+    weeks: list = field(default_factory=list)
+    riders: list = field(default_factory=list)
+    prefs: dict = field(default_factory=dict)
 
 
 def load_stats(user: User, key: str, on: str | None = None,
@@ -212,19 +209,30 @@ def load_stats(user: User, key: str, on: str | None = None,
         nxt = step(key, anchor, 1)
         view.next_date = nxt if period_range(key, nxt, today, first_day)[0] <= today else None
 
-
-    # ---- 2. headline numbers + arrows vs the period before
-    view.summary = (supabase.rpc(user.token, "stats_summary", p) or [{}])[0]
+    # ---- the period's numbers, all at once
+    calls = {
+        "summary": lambda: supabase.rpc(user.token, "stats_summary", p),
+        "by_day": lambda: supabase.rpc(user.token, "stats_by_day", p),
+        "items": lambda: supabase.rpc(user.token, "stats_by_item", p),
+        "issues": lambda: supabase.rpc(user.token, "stats_issues", p),
+        "riders": lambda: supabase.rpc(user.token, "stats_by_rider", p),
+    }
     if key != "all":                                   # nothing before "all time" to compare with
         ps, pe = previous_range(start, end)
-        before = (supabase.rpc(user.token, "stats_summary", {"p_from": ps.isoformat(), "p_to": pe.isoformat()}) or [{}])[0]
+        calls["before"] = lambda: supabase.rpc(user.token, "stats_summary", {"p_from": ps.isoformat(), "p_to": pe.isoformat()})
+    got = together(**calls)
+
+    # ---- 2. headline numbers + arrows vs the period before
+    view.summary = (got["summary"] or [{}])[0]
+    if key != "all":
+        before = (got["before"] or [{}])[0]
         view.changes = {k: change(view.summary.get(k), before.get(k)) for k in ("orders", "customers", "avg_margin", "sales")}
 
     # ---- 3. chart (Delivered sales / Margin / Orders)
-    view.chart = chart(supabase.rpc(user.token, "stats_by_day", p) or [])
+    view.chart = chart(got["by_day"] or [])
 
     # ---- 4. every item sold (most sold first; the two best sellers in dark) + what didn't sell
-    all_items = supabase.rpc(user.token, "stats_by_item", p) or []
+    all_items = got["items"] or []
     sold = [i for i in all_items if i["units"]]
     top_units = max([i["units"] for i in sold] + [1])
     view.items = [{**i, "bar": round(i["units"] / top_units * 100), "top": rank < 2} for rank, i in enumerate(sold)]
@@ -232,27 +240,25 @@ def load_stats(user: User, key: str, on: str | None = None,
     view.total_units = sum(i["units"] for i in sold)
 
     # ---- 5. issues: the same checks as Today's check, for the whole period
-    view.issues = (supabase.rpc(user.token, "stats_issues", p) or [{}])[0]
+    view.issues = (got["issues"] or [{}])[0]
 
     # ---- 6. riders, most orders first
-    riders = sorted((r for r in (supabase.rpc(user.token, "stats_by_rider", p) or []) if r["orders"]),
+    riders = sorted((r for r in (got["riders"] or []) if r["orders"]),
                     key=lambda r: r["orders"], reverse=True)[:5]
     top_orders = max([r["orders"] for r in riders] + [1])
     view.riders = [{**r, "bar": round(r["orders"] / top_orders * 100)} for r in riders]
-    
+
     # ---- 7. delivery preference (cancelled left out)
     in_period = [o for o in orders if start.isoformat() <= o["order_date"] <= end.isoformat() and o["status"] != "cancelled"]
     view.prefs = {"weekly": sum(o["delivery_pref"] == "weekly" for o in in_period),
                   "daily": sum(o["delivery_pref"] == "daily" for o in in_period)}
 
     # ---- 8. sidebar numbers
-    nav = supabase.select(user.token, "v_nav_counts", "*")
-    view.nav = nav[0] if nav else {}
     return view
 
 
-
-def export_csv(user: User, key: str, on: str | None = None, custom_from: str | None = None, custom_to: str | None = None) -> tuple[str, str]:
+def export_csv(user: User, key: str, on: str | None = None,
+               custom_from: str | None = None, custom_to: str | None = None) -> tuple[str, str]:
     """The period's numbers as a CSV: summary first, then units by item. Margin only for those who may see money."""
     view = load_stats(user, key, on, custom_from, custom_to)
     s = view.summary
