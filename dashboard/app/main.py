@@ -13,6 +13,7 @@ check_settings()
 
 app = FastAPI(title="Everylink", docs_url=None, redoc_url=None, openapi_url=None)
 setup_security(app)
+setup_timing(app)
 
 app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
 app.include_router(auth.router)
