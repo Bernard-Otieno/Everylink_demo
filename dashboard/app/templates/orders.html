@@ -158,9 +158,9 @@
             <label class="wide">Note
               <input type="text" name="note" maxlength="300" value="{{ d.note if 'note' in d else (o.note or '') }}" placeholder="e.g. will pay Friday · refund sent by M-Pesa">
             </label>
-            {% if o.locked %}
-            <label class="wide">Reason for the change <span class="muted">(this order is already {{ o.delivery_label | lower }})</span>
-              <input type="text" name="reason" maxlength="200" required placeholder="e.g. customer sent the balance" value="{{ d.reason or '' }}">
+            {% if user.is_admin %}
+            <label class="wide">Reason <span class="muted">(only if you change the delivery status to Cancelled, Returned or Preparing)</span>
+              <input type="text" name="reason" maxlength="200" placeholder="e.g. customer was away" value="{{ d.reason or '' }}">
             </label>
             {% endif %}
           </div>

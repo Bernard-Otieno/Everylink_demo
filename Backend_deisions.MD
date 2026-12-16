@@ -32,7 +32,7 @@ Sources reconciled: live "Everylink data architecture" page (09/12), Developer h
 - Dropped: order_payments (see Payments).
 
 ## Orders vs sales (key rule)
-- An ORDER is what the farmer asked for (card photo or phone call). It can be entered with no M-Pesa code and no payment.
+- An ORDER is what the customer asked for (card photo or phone call). It can be entered with no M-Pesa code and no payment.
 - A SALE is an order that has an M-Pesa code AND is delivered.
 - An order cannot be marked Delivered (or Part-delivered) without at least one M-Pesa code.
 - Amount paid cannot be recorded without an M-Pesa code.
@@ -44,7 +44,7 @@ Sources reconciled: live "Everylink data architecture" page (09/12), Developer h
 - Payment timing: Order or Delivery. Short payments marked Still owed or Discount, with a note.
 - Payment issues = delivered orders with missing or mismatched payment, excluding discounts.
 - Orders 29/10-04/11: skip the amount check, show "Before 5 Nov".
-- Farmer payments live on the order. money_in holds other money in (start-up capital, top-ups). Cash = money_in + amount paid on orders - money_out, by order date for farmer payments.
+- Customer payments live on the order. money_in holds other money in (start-up capital, top-ups). Cash = money_in + amount paid on orders - money_out, by order date for customer payments.
 
 ## Order status
 - New order = Preparing. Admins toggle: Out for delivery, Delivered, Part-delivered, Not delivered / issue, Returned, Cancelled. Changes can go both ways.
@@ -71,15 +71,23 @@ Sources reconciled: live "Everylink data architecture" page (09/12), Developer h
 - Views always show "Unrestricted" in Supabase (Postgres cannot put RLS on views). They are protected because visitors are refused and each view checks the person itself. Expected Security Advisor warning: "security definer views".
 - A refused edit can change 0 rows without an error; the app should tell the person when nothing changed.
 
-## Customers
-- Each farmer has an ID; links use IDs, never phones.
-- Shared phones are flagged; admin resolves Same person / Shared phone; never auto-merged.
-- Customers metric = unique farmers (non-cancelled). Tags: Same phone, No phone, To check, Not a farmer.
-- Come back = 2+ non-cancelled orders on different dates.
+## Customers (updated 16/12/2026, Steps 16-17)
+- They are "customers", not "farmers": the service is for everyone. Customer IDs are C-014 (was FRM-014, same numbers). Inside the database the table is still called farmers; nobody sees that name.
+- Each customer has an ID; links use IDs, never phones. Phone optional; the team will ask everyone for a number so that eventually every number is unique.
+- Shared phones are flagged (To check); admins and operations decide Same person / Shared phone; never auto-merged; the decision is in the change log.
+- Customers number on Statistics = different phone numbers on non-cancelled orders; customers with no phone are left out.
+- Come back = 2+ non-cancelled orders on different dates. Spent = delivered sales. Owes = delivered sales paid short or not recorded (discounts left out); the red Customers badge counts these.
+- Tags: Owes, To check, Come back, Not a farmer (manual), Also a rider (automatic: phone matches a rider's), Shared phone, No phone.
+- Admins and operations edit name, phone, note, Not a farmer, Same person / Shared phone and milk point. Viewers see only the last 3 digits of phones.
+
+## Routes and milk points (Step 16)
+- A route has several milk points; each customer belongs to one milk point.
+- Route riders are a history with "from" dates: a new rider never rewrites who delivered earlier orders.
+- Routes are managed on the Riders page, admins only. The demo has made-up routes (demo only; never seeded on the real database).
 
 ## Orders
 - Required: date, rider, customer's M-Pesa name, at least one item. Phone optional, no warning when blank.
-- Delivery preference (Weekly / Daily): optional field per order, kept for the card data. Not shown on Statistics (farmers would buy daily if the right goods are there).
+- Delivery preference (Weekly / Daily): optional field per order, kept for the card data. Not shown on Statistics (customers would buy daily if the right goods are there).
 - Riders: Tukuyio (Simon Tukuiyo), Edward (Edward Morira), Thomas Kimuria, Alex Bosire, Sankale, Musaya Joshua.
 
 ## Prices
@@ -118,11 +126,15 @@ Sources reconciled: live "Everylink data architecture" page (09/12), Developer h
 ## Dashboard speed (16/12/2026)
 - Hosting: Render (Frankfurt) + Supabase (Europe). Free plan sleep after 15 min idle is accepted for now (first load after a break takes 30-60 s).
 - Each Supabase call costs ~150-250 ms from Render whatever its size, so pages make as few rounds of calls as possible.
-- Every page runs its calls side by side (services/parallel.py: together / later). Statistics and Riders take one round.
+- Every page runs its calls side by side (services/parallel.py: together / later). Statistics, Riders and Customers take one round.
 - "Who is signed in" (role, active) is re-checked at most every 60 s, kept in the signed session cookie. A deactivation or role change applies within 60 s; RLS still checks every data call.
 - Menu badges are counted in the background on every page (services/nav_service.py) and kept 30 s; any save clears them.
 - Small answers that rarely change (first order date) are kept 10 min (services/kept.py); any save clears them.
 - A timing log line per page (services/timing.py) shows total time and the slowest calls in Render → Logs. Only the path is logged, never search words.
+
+## Migrations
+- Demo first, real later. Steps 8, 9, 10, 12-17 still to push to the real database (not 11), then copy the demo dashboard to the real repo.
+- New migration files: npx supabase migration new <name>; the timestamp is UTC, so check it sorts after the last file (rename if not).
 
 ## Build steps
 1. Supabase project - done
@@ -132,4 +144,4 @@ Sources reconciled: live "Everylink data architecture" page (09/12), Developer h
 5. Security (RLS) + 5b admin edits everything + 5c forgiveness - done
 6. Move data from the Google Sheets - sent
 7. Logins (admins + shared viewer first) and role testing - in progress
-Then: visual rule map, then the dashboard.
+Then: visual rule map, then the dashboard (all pages built in the demo: Today, Orders, Statistics, Stock, Prices, Riders + routes, Customers).
