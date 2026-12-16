@@ -91,16 +91,16 @@
       {% for o in view.rows %}
       <details class="order"{% if open_id == o.order_id %} open{% endif %}>
         <summary class="ot" role="row">
-          <span class="muted">{{ o.number }}</span>
-          <span class="muted">{{ o.date_label }}</span>
-          <span class="cell">{{ o.rider_name or 'No rider yet' }}</span>
+          <span class="o-num muted">{{ o.number }}</span>
+          <span class="o-date muted">{{ o.date_label }}</span>
+          <span class="o-rider cell">{{ o.rider_name or 'No rider yet' }}</span>
           <span class="cust">
             <span class="cell"><strong>{{ o.farmer_name }}</strong> <span class="muted">{{ o.farmer_id }}</span></span>
             <span class="cell items">{{ o.items_summary or 'No items' }}</span>
           </span>
           <span class="right num value">{{ '{:,.0f}'.format(o.order_value) }}</span>
-          <span><span class="pill dot {{ o.payment_tone }}">{{ o.payment_label }}</span></span>
-          <span><span class="pill dot {{ o.delivery_tone }}">{{ o.delivery_label }}</span></span>
+          <span class="o-pay"><span class="pill dot {{ o.payment_tone }}">{{ o.payment_label }}</span></span>
+          <span class="o-status"><span class="pill dot {{ o.delivery_tone }}">{{ o.delivery_label }}</span></span>
           <span class="chev">{{ icon('down', 18) }}</span>
         </summary>
 

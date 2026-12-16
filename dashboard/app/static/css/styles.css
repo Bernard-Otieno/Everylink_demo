@@ -232,7 +232,7 @@ summary::-webkit-details-marker { display: none; }
 .dark-strip p:first-child { font-size: 15px; color: var(--g200); margin-bottom: 10px; }
 .strip-value { font-size: 30px; font-weight: 500; letter-spacing: -0.02em; }
 .muted { color: var(--g400); }
-.scroll-x { overflow-x: auto; }
+.scroll-x { overflow-x: auto; position: relative; }   /* keeps hidden screen-reader labels inside */
 .stats-table { width: 100%; min-width: 720px; border-collapse: separate; border-spacing: 0; }
 .stats-table th, .stats-table td { text-align: left; padding: 10px 16px 10px 0; font-size: 15px; }
 .stats-table thead th { font-size: 13px; font-weight: 500; color: var(--g500); padding-bottom: 14px; }
@@ -532,4 +532,134 @@ a.menu-option { display: block; }
   .prices-grid { grid-template-columns: minmax(0, 1fr); }
   .change-price { position: static; }
   .hbar { grid-template-columns: 150px minmax(0, 1fr) 220px; }
+}
+
+/* ================================================================ RESPONSIVE
+   ≤1100px (half a laptop screen): sidebar shrinks to icons.
+   ≤900px: order tables turn into one card per order.
+   ≤700px (phones): sidebar hides behind the ☰ button; popups open as sheets at the bottom. */
+.mobile-bar, .menu-shade, .menu-x { display: none; }
+
+@media (max-width: 1100px) {
+  .sidebar { width: 76px; padding: 24px 12px; align-items: center; }
+  .sidebar .brand { padding: 0; justify-content: center; }
+  .sidebar .brand > div:not(.brand-logo) { display: none; }
+  .menu { margin-top: 28px; align-items: center; }
+  .menu-title { display: none; }
+  .menu-item { width: 52px; padding: 0; justify-content: center; position: relative; }
+  .menu-item > span:first-child { gap: 0; }
+  .menu-item .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .menu-item .count { position: absolute; top: 3px; right: 0; min-width: 18px; height: 16px; padding: 0 4px; font-size: 10px; }
+  .user-sheet { flex-direction: column; gap: 8px; padding: 8px; background: transparent; }
+  .user-text { display: none; }
+  .main { padding: 20px 20px 40px; }
+  .topbar { flex-wrap: wrap; }
+  .search { flex: 1 1 260px; width: auto; }
+  h1 { font-size: 44px; }
+  .title-row { flex-wrap: wrap; gap: 16px; margin: 28px 0 22px; }
+  .cards { grid-template-columns: repeat(2, 1fr); }
+  .rider-cards { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); }
+  .dark-strip { padding: 28px 24px; }
+  .side-cards { max-width: none; flex-basis: 100%; }
+  .hbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name value" "track track"; gap: 4px 12px; margin-bottom: 6px; }
+  .hbar-name { grid-area: name; } .hbar-value { grid-area: value; } .hbar-track { grid-area: track; }
+}
+
+@media (max-width: 900px) {
+  /* Today's check: one card per row */
+  .table-card { padding: 12px; }
+  .tr.th { display: none; }
+  .tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+        grid-template-areas: "customer customer rev" "product product qty" "driver driver paidby" "status pay trash";
+        gap: 8px 10px; padding: 14px; margin-bottom: 10px; border: 1px solid var(--g100); border-radius: 16px; font-size: 15px; }
+  .tr.same-order { margin-top: -6px; border-style: dashed; }
+  .c-driver { grid-area: driver; min-width: 0; } .c-customer { grid-area: customer; font-weight: 600; }
+  .c-paidby { grid-area: paidby; color: var(--g500); font-size: 13px; align-self: center; }
+  .c-product { grid-area: product; } .c-qty { grid-area: qty; } .c-rev { grid-area: rev; text-align: right; font-weight: 600; }
+  .c-status { grid-area: status; justify-content: flex-start; } .c-pay { grid-area: pay; justify-content: flex-start; }
+  .c-trash { grid-area: trash; }
+  .tr .pill { min-width: 0; height: 34px; font-size: 14px; }
+  .tr .pick, .c-driver .pop { width: 100%; }
+  .c-status .pop, .c-pay .pop, .c-status .pill, .c-pay .pill { max-width: 100%; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  /* Orders: one card per order */
+  .orders-table { padding: 12px; }
+  .ot.th { display: none; }
+  .ot { grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-areas: "cust cust value" "rider date num" "pay status chev";
+        gap: 8px 10px; padding: 14px; min-height: 0; margin-bottom: 8px; border: 1px solid var(--g100); }
+  .cust { grid-area: cust; } .ot .value { grid-area: value; } .o-rider { grid-area: rider; color: var(--g500); font-size: 13px; }
+  .o-date { grid-area: date; font-size: 13px; } .o-num { grid-area: num; font-size: 13px; }
+  .o-pay { grid-area: pay; } .o-status { grid-area: status; } .chev { grid-area: chev; }
+  .panel-grid { grid-template-columns: minmax(0, 1fr); }
+  .order-panel .wide { grid-column: auto; }
+  .panel-foot { flex-direction: column; align-items: stretch; }
+  .panel-actions { justify-content: flex-end; }
+
+  /* wide tables scroll sideways inside their card */
+  .stock-table, .price-list { overflow-x: auto; position: relative; }
+  .st { min-width: 640px; }
+  .pl { min-width: 620px; }
+  .pl.lean { min-width: 420px; }
+}
+
+@media (max-width: 700px) {
+  /* the sidebar becomes a drawer behind the ☰ button */
+  .app { display: block; }
+  .mobile-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: 0; z-index: 40;
+                height: 56px; padding: 0 12px; background: var(--charcoal); color: var(--white); }
+  .mobile-bar .brand-name { font-size: 18px; }
+  .avatar.small { width: 34px; height: 34px; font-size: 14px; }
+  .sidebar { position: fixed; z-index: 60; left: 0; top: 0; width: min(300px, 85vw); height: 100dvh; padding: 24px 16px;
+             align-items: stretch; transform: translateX(-105%); transition: transform .25s ease; overflow-y: auto; }
+  body.menu-open .sidebar { transform: none; }
+  body.menu-open { overflow: hidden; }
+  .menu-shade { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(20, 26, 27, .5); }
+  .menu-shade[hidden] { display: none; }
+  .menu-x { display: grid; margin-left: auto; order: 3; }
+  .sidebar .brand { justify-content: flex-start; padding: 0 4px; }
+  .sidebar .brand > div:not(.brand-logo) { display: block; }
+  .menu { align-items: stretch; }
+  .menu-title { display: block; }
+  .menu-item { width: auto; padding: 0 12px 0 16px; justify-content: space-between; }
+  .menu-item > span:first-child { gap: 12px; }
+  .menu-item .label { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  .menu-item .count { position: static; min-width: 28px; height: 22px; font-size: 12px; }
+  .user-sheet { flex-direction: row; padding: 12px; background: var(--g850); }
+  .user-text { display: block; }
+
+  .main { padding: 14px 14px 32px; }
+  .topbar { gap: 12px; }
+  .search { flex-basis: 100%; height: 44px; }
+  .topbar-right { width: 100%; justify-content: space-between; gap: 12px; }
+  .hub { display: none; }
+  .title-row { margin: 18px 0 16px; align-items: flex-start; }
+  .title-row .btn { height: 42px; padding: 0 16px; }
+  .hello, .title-row .hello { font-size: 15px; }
+  h1 { font-size: 34px; }
+  .big, .huge { font-size: 38px; }
+  .mid { font-size: 30px; }
+  .card, .stock-card { min-height: 0; padding: 16px; gap: 10px; }
+  .cards { gap: 10px; }
+  .card-head h2, .stock-card h2 { font-size: 15px; }
+  .panel { padding: 18px; }
+  .period-row { gap: 10px; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+  .tab { flex: none; height: 36px; padding: 0 14px; }
+  .filter-pills { flex-wrap: wrap; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .stats-grid, .two-up { gap: 12px; }
+  .side-cards { max-width: none; padding: 0; }
+  .dark-strip { padding: 22px 18px; }
+  .strip-value { font-size: 24px; }
+  .rider-figures dd { font-size: 18px; }
+  .tr .pill { padding: 0 10px; font-size: 13px; gap: 4px; }
+
+  /* every popup opens as a sheet at the bottom of the screen */
+  .pop-panel, .pop-panel.wide, .st .pop-panel, .rider-menu .pop-panel, .filter-pills .pop-panel {
+    position: fixed; z-index: 70; left: 10px; right: 10px; bottom: 10px; top: auto; width: auto; max-height: 75vh;
+    overflow-y: auto; transform: none; border-radius: 20px; box-shadow: 0 -8px 40px rgba(20, 26, 27, .3); }
+  .menu-list { width: auto; }
+  .banner { flex-wrap: wrap; }
 }

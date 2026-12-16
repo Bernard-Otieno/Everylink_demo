@@ -156,6 +156,22 @@ function setupLoginSlides() {
   }, 6000);
 }
 
+/* Phones: the ☰ button slides the sidebar in; the shade, ✕, Esc or a menu link close it. */
+function setupMenu() {
+  const open = document.querySelector(".js-menu-open");
+  if (!open) return;
+  const shade = document.querySelector(".menu-shade");
+  function setOpen(on) {
+    document.body.classList.toggle("menu-open", on);
+    open.setAttribute("aria-expanded", on ? "true" : "false");
+    shade.hidden = !on;
+  }
+  open.addEventListener("click", () => setOpen(true));
+  document.querySelectorAll(".js-menu-close, .sidebar .menu-item").forEach((el) =>
+    el.addEventListener("click", () => setOpen(false)));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
+}
+
 // Start everything once the page has loaded
 document.addEventListener("DOMContentLoaded", () => {
   setupSearch();
@@ -168,4 +184,5 @@ document.addEventListener("DOMContentLoaded", () => {
   setupChartTips();
   setupOrderPanels();
   setupLoginSlides();
+  setupMenu();
 });
