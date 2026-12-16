@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
+{% from "_help.html" import hint with context %}
 {% block title %}Orders · Everylink{% endblock %}
 {% block body %}
 {% set nav = view.nav %}
@@ -36,7 +37,7 @@
         <h1>Orders</h1>
       </div>
       {% if user.is_admin %}
-      <a class="btn white" href="{{ f.query('/orders/export.csv', page=1) }}">{{ icon('export', 16) }}Export CSV</a>
+      <a class="btn white" data-tour="export" href="{{ f.query('/orders/export.csv', page=1) }}">{{ icon('export', 16) }}Export CSV</a>
       {% endif %}
     </section>
 
@@ -47,13 +48,14 @@
 
     {# ---------------------------------------------------------------- tabs + driver + dates #}
     <div class="period-row">
-      <nav class="tabs" aria-label="Order status">
+      <nav class="tabs" aria-label="Order status" data-tour="tabs">
         {% for t in view.tabs %}
         <a class="tab{% if t.on %} on{% endif %}" href="{{ f.query(tab=t.key, page=1) }}"{% if t.on %} aria-current="page"{% endif %}>
           {{ t.label }}<span class="tab-count">{{ t.count }}</span></a>
         {% endfor %}
       </nav>
-      <div class="filter-pills">
+      {{ hint('orders.tabs') }}
+      <div class="filter-pills" data-tour="filters">
         <details class="pop right">
           <summary class="filter-pill">{{ icon('rider', 18) }}
             {% set chosen = view.riders | selectattr('rider_id', 'equalto', f.rider) | first %}
@@ -85,11 +87,11 @@
     <section class="table-card orders-table" aria-label="Orders">
       <div class="ot th" role="row">
         <span>Row</span><span>Date</span><span>Driver</span><span>Customer · items</span>
-        <span class="right">Value</span><span>Payment</span><span>Status</span><span></span>
+        <span class="right">Value</span><span>Payment {{ hint('orders.payment') }}</span><span>Status</span><span></span>
       </div>
 
       {% for o in view.rows %}
-      <details class="order"{% if open_id == o.order_id %} open{% endif %}>
+      <details class="order"{% if open_id == o.order_id %} open{% endif %}{% if loop.first %} data-tour="row"{% endif %}>
         <summary class="ot" role="row">
           <span class="o-num muted">{{ o.number }}</span>
           <span class="o-date muted">{{ o.date_label }}</span>

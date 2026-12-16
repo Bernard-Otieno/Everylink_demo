@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
+from .services.help_content import help_for, hint_text  # noqa: E402
 
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 
@@ -19,3 +20,5 @@ def short(d) -> str:
 
 
 templates.env.filters["short"] = short
+templates.env.globals["help_for"] = help_for
+templates.env.globals["hint_text"] = hint_text

@@ -461,6 +461,78 @@ a.menu-option { display: block; }
 .heat-table tfoot td, .heat-table tfoot th { color: var(--g500); padding-top: 10px; border-top: 1px solid var(--g50); }
 .heat-table .total { font-weight: 600; color: var(--charcoal); }
 
+/* ---------------- help: ⓘ hints, "What does this mean?" panel, guided tour */
+.hint-dot { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-left: 4px; padding: 0; vertical-align: 1px;
+            border: 1.5px solid currentColor; border-radius: 50%; background: transparent; color: var(--g400);
+            font: italic 700 10px/1 Georgia, serif; letter-spacing: 0; cursor: help; opacity: .8; }
+.hint-dot:hover, .hint-dot:focus-visible { opacity: 1; color: var(--blue); outline: none; }
+.sidebar .hint-dot, .dark-strip .hint-dot, .stock-card.dark .hint-dot, .mini.dark .hint-dot { color: var(--g400); }
+.hint-dot.static { cursor: default; }
+.hint-bubble { position: fixed; z-index: 90; max-width: 280px; padding: 10px 12px; border-radius: 12px; background: var(--charcoal);
+               color: var(--white); font-size: 13px; line-height: 1.45; letter-spacing: 0; box-shadow: 0 10px 30px rgba(20, 26, 27, .25);
+               pointer-events: none; }
+.bars-hint { font-size: 12px; color: var(--g500); margin: -6px 0 -10px; }
+
+.help-fab { position: fixed; right: 20px; bottom: 20px; z-index: 45; }
+.help-btn { list-style: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+            background: var(--charcoal); color: var(--lime); font-size: 22px; font-weight: 700; box-shadow: 0 8px 24px rgba(20, 26, 27, .3); }
+.help-btn:hover { background: var(--g850); }
+.help-menu .help-list { top: auto; bottom: 58px; left: auto; right: 0; width: 220px; }
+
+.guide-shade { position: fixed; inset: 0; z-index: 80; background: rgba(20, 26, 27, .35); }
+.guide-shade[hidden], .guide[hidden] { display: none; }
+.guide { position: fixed; z-index: 85; top: 0; right: 0; width: min(420px, 100vw); height: 100dvh; overflow-y: auto; background: var(--white);
+          padding: 24px; display: flex; flex-direction: column; gap: 10px; box-shadow: -12px 0 40px rgba(20, 26, 27, .18); }
+.guide-head { display: flex; justify-content: space-between; align-items: center; }
+.guide-head h2 { font-size: 22px; font-weight: 600; }
+.guide-head .icon-btn:hover { background: var(--g50); color: var(--charcoal); }
+.guide-title { margin-top: 12px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--g500); }
+.guide-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.guide-list li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--g50); }
+.guide-list li > span:last-child { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--g500); }
+.guide-list strong { font-weight: 600; color: var(--charcoal); font-size: 14px; }
+.guide-sample { display: flex; justify-content: flex-start; }
+.guide-sample .pill { min-width: 0; height: 30px; font-size: 13px; padding: 0 12px; }
+.guide-sample .count { position: static; min-width: 28px; height: 22px; padding: 0 8px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+.guide .btn { align-self: flex-start; margin-top: 12px; }
+.menu-sample { padding: 6px 12px; border-radius: 10px; background: var(--charcoal); color: var(--g300); font-size: 13px; }
+.menu-sample.soon { opacity: .6; }
+.row-sample { padding: 6px 12px; border-radius: 10px; background: var(--white); border: 1px solid var(--g100); color: var(--g300); font-size: 13px; }
+.row-sample.target { color: var(--charcoal); background: var(--yellow-bg); box-shadow: 0 0 0 2px var(--yellow); border: 0; }
+.row-sample.short { background: var(--red-bg); color: var(--red); border: 0; }
+.step-sample { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--g850); color: var(--white); opacity: .35; }
+.tab-sample { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 16px; background: var(--g50); font-size: 13px; }
+.chev-sample, .reorder-sample { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--g50); }
+.line-sample { width: 90px; height: 0; border-top: 3px dashed #C5D96A; }
+.bar-sample { width: 100px; height: 14px; border-radius: 5px; background: var(--charcoal); }
+.bar-sample.grey { background: var(--g400); }
+.issue-sample { font-size: 24px; font-weight: 500; color: var(--red); }
+.price-sample { color: var(--blue); font-size: 15px; }
+.split-sample { width: 100px; height: 10px; border-radius: 5px; background: var(--lime); overflow: hidden; }
+.split-sample i { display: block; width: 75%; height: 100%; background: var(--charcoal); }
+.note-sample { font-size: 12px; } .note-sample.red { color: var(--red); } .note-sample.orange { color: var(--yellow); } .note-sample.blue { color: var(--blue); }
+.mb-sample { width: 24px; height: 34px; border-radius: 6px; background: var(--g200); }
+.mb-sample.running { background: var(--lime); border: 1px dashed #C5D96A; }
+.mb-sample.future { background: transparent; border: 1px dashed var(--g200); }
+
+.tour-ring { position: fixed; z-index: 95; border-radius: 14px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(20, 26, 27, .55), 0 0 0 3px var(--lime);
+             transition: all .25s ease; }
+.tour-card { position: fixed; z-index: 96; width: min(320px, calc(100vw - 16px)); padding: 18px; border-radius: 18px; background: var(--white);
+             box-shadow: 0 16px 40px rgba(20, 26, 27, .3); display: flex; flex-direction: column; gap: 6px; }
+.tour-ring[hidden], .tour-card[hidden] { display: none; }
+.tour-count { font-size: 12px; color: var(--g500); }
+.tour-title { font-size: 17px; font-weight: 600; }
+.tour-text { font-size: 14px; color: var(--g800); line-height: 1.45; }
+.tour-nav { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.tour-nav .link { margin-right: auto; color: var(--g500); }
+.tour-nav .btn:disabled { opacity: .4; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .tour-ring { transition: none; } }
+@media (max-width: 700px) {
+  .help-fab { right: 14px; bottom: 14px; }
+  .help-btn { width: 44px; height: 44px; }
+  .guide-list li { grid-template-columns: 104px minmax(0, 1fr); }
+}
+
 /* ---------------- login page: photo left, route + card right */
 .login-split { min-height: 100vh; display: flex; background: var(--charcoal); }
 .login-photo { flex: 1; position: relative; overflow: hidden; border-radius: 28px; margin: 16px 0 16px 16px; min-height: 360px; }

@@ -1,27 +1,27 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
+{% from "_help.html" import hint with context %}
 {% block title %}Today's check · Everylink{% endblock %}
 {% block body %}
 {% set d = view.day.isoformat() %}
-{% set s = view.summary %}  
-
-
-<div class="app">
+{% set s = view.summary %}
 {% set nav = view.nav %}
 {% set active = "today" %}
-{% include "_sidebar.html" %}
+<div class="app">
 
-    {# ================== MAIN ===============#}
+  {% include "_sidebar.html" %}
+
+  {# ================================================================ MAIN #}
   <main class="main">
     <header class="topbar">
       <label class="search">
         {{ icon('search', 16) }}
-        <input type="search" id="row-search" placeholder="Search keywords" aria-label="Search orders">
+        <input type="search" id="row-search" placeholder="Search keywords" aria-label="Search today's orders">
       </label>
       <div class="topbar-right">
-        <div class="dates">
+        <div class="dates" data-tour="date">
           <div class="date-line">
-            <span>{{ 'Today' if view.is_today else 'Viewing' }}</span>
+            <span>{{ 'Today' if view.is_today else 'Viewing' }} {{ hint('today.date') }}</span>
             <span class="date-switch">
               <a href="/today?date={{ view.prev_day.isoformat() }}" class="date-arrow" aria-label="Previous day">{{ icon('left', 14) }}</a>
               <form method="get" action="/today" class="date-form">
@@ -46,8 +46,7 @@
       </div>
     </header>
 
-
-        <section class="title-row">
+    <section class="title-row">
       <div>
         <p class="hello">Hi, {{ user.name.split(' ')[0] }}!</p>
         <h1>Today’s Delivery</h1>
@@ -68,8 +67,8 @@
     {% endif %}
     {% if error %}<div class="banner error" role="alert">{{ error }}</div>{% endif %}
 
-
-        <section class="cards">
+    {# ---------------------------------------------------------------- summary cards #}
+    <section class="cards" data-tour="cards">
       <article class="card">
         <div class="card-head"><h2>Orders</h2>{{ icon('outward', 24) }}</div>
         <p class="metric"><span class="big">{{ s.orders or 0 }}</span><span class="unit">orders</span></p>
@@ -79,7 +78,7 @@
         <p class="metric"><span class="big">{{ (s.revenue or 0) | kes }}</span><span class="unit">KES</span></p>
       </article>
       <article class="card">
-        <div class="card-head"><h2>Margin</h2>{{ icon('outward', 24) }}</div>
+        <div class="card-head"><h2>Margin {{ hint('today.margin') }}</h2>{{ icon('outward', 24) }}</div>
         {% if s.margin is not none %}
         <p class="metric"><span class="big">{{ s.margin | kes }}</span><span class="unit">KES</span></p>
         {% else %}
@@ -87,31 +86,32 @@
         {% endif %}
       </article>
       <article class="card" title="Missing payments {{ s.missing_payments or 0 }} · payment differences {{ s.payment_differences or 0 }} · missing phones {{ s.missing_phones or 0 }} · shared phones {{ s.shared_phones or 0 }} · negative stock {{ s.negative_stock or 0 }}">
-        <div class="card-head"><h2>Issue reported</h2>{{ icon('outward', 24) }}</div>
+        <div class="card-head"><h2>Issue reported {{ hint('today.issues') }}</h2>{{ icon('outward', 24) }}</div>
         <p class="metric"><span class="big">{{ s.issues or 0 }}</span><span class="unit">{{ 'record' if (s.issues or 0) == 1 else 'records' }}</span></p>
       </article>
     </section>
 
-        {# ============================== TABLE #}
+    {# ---------------------------------------------------------------- orders table #}
     <section class="table-card">
       <div class="table" role="table" aria-label="Orders for {{ d }}">
         <div class="tr th" role="row">
-          <span class="c-driver" role="columnheader">Driver</span>
+          <span class="c-driver" role="columnheader">Driver {{ hint('today.driver') }}</span>
           <span class="c-customer" role="columnheader">Customer</span>
           <span class="c-paidby" role="columnheader">Paid by</span>
           <span class="c-product" role="columnheader">Product</span>
-          <span class="c-qty" role="columnheader">Quantity</span>
+          <span class="c-qty" role="columnheader">Quantity {{ hint('today.qty') }}</span>
           <span class="c-rev" role="columnheader">Revenue(KES)</span>
-          <span class="c-status" role="columnheader">Delivery status</span>
-          <span class="c-pay" role="columnheader">Payment status</span>
+          <span class="c-status" role="columnheader">Delivery status {{ hint('today.delivery') }}</span>
+          <span class="c-pay" role="columnheader">Payment status {{ hint('today.payment') }}</span>
           <span class="c-trash" aria-hidden="true"></span>
         </div>
 
         {% for r in view.rows %}
-        <div class="tr{% if not r.first_of_order %} same-order{% endif %}" role="row"{% if r.first_of_order %} id="{{ r.order_id }}"{% endif %}             data-search="{{ (r.order_id ~ ' ' ~ r.driver ~ ' ' ~ r.customer ~ ' ' ~ r.paid_by ~ ' ' ~ r.product ~ ' ' ~ (r.phone or ''))|lower }}">
-                    <span class="c-driver" role="cell">
+        <div class="tr{% if not r.first_of_order %} same-order{% endif %}" role="row"{% if r.first_of_order %} id="{{ r.order_id }}"{% endif %}
+             data-search="{{ (r.order_id ~ ' ' ~ r.driver ~ ' ' ~ r.customer ~ ' ' ~ r.paid_by ~ ' ' ~ r.product ~ ' ' ~ (r.phone or ''))|lower }}">
+          <span class="c-driver" role="cell">
             {% if user.is_admin and r.first_of_order %}
-            <details class="pop">
+            <details class="pop"{% if loop.first %} data-tour="driver"{% endif %}>
               <summary class="pick"><span>{{ r.driver }}</span>{{ icon('down', 16) }}</summary>
               <form class="pop-panel menu-list" method="post" action="/today/orders/{{ r.order_id }}/rider">
                 <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="date" value="{{ d }}">
@@ -127,9 +127,9 @@
           <span class="c-paidby cell" role="cell">{{ r.paid_by }}</span>
           <span class="c-product cell" role="cell">{{ r.product }}</span>
 
-                    {# ---- quantity: arrows for editors, plain number for viewers #}
+          {# ---- quantity: arrows for editors, plain number for viewers #}
           <span class="c-qty" role="cell">
-            <span class="stepper{% if not r.can_edit %} readonly{% endif %}">
+            <span class="stepper{% if not r.can_edit %} readonly{% endif %}"{% if loop.first %} data-tour="qty"{% endif %}>
               {% if r.can_edit %}
               <form method="post" action="/today/orders/{{ r.order_id }}/quantity">
                 <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="date" value="{{ d }}">
@@ -151,7 +151,8 @@
           <span class="c-rev cell center" role="cell">{{ r.revenue | kes }}</span>
 
           {# ---- status: delivery pill + payment pill #}
-          <span class="c-status" role="cell">
+          <span class="c-status" role="cell"{% if loop.first %} data-tour="delivery"{% endif %}>
+            {# delivery status (admins change it) #}
             {% if user.is_admin %}
             <details class="pop">
               <summary class="pill {{ r.delivery_tone }}">{{ r.delivery_label }}{{ icon('down', 16) }}</summary>
@@ -168,10 +169,10 @@
             {% else %}
             <span class="pill {{ r.delivery_tone }}">{{ r.delivery_label }}</span>
             {% endif %}
-            </span>
+          </span>
 
-          <span class="c-pay" role="cell">
-
+          <span class="c-pay" role="cell"{% if loop.first %} data-tour="payment"{% endif %}>
+            {# payment status (people who enter data record payments; codes stay hidden from viewers) #}
             {% if r.can_edit %}
             <details class="pop">
               <summary class="pill {{ r.payment_tone }}">{{ r.payment_label }}{{ icon('down', 16) }}</summary>
@@ -188,8 +189,8 @@
             {% endif %}
           </span>
 
-                    {# ---- bin: editors, first item of each order only #}
-          <span class="c-trash" role="cell">
+          {# ---- bin: editors, first item of each order only #}
+          <span class="c-trash" role="cell"{% if loop.first %} data-tour="bin"{% endif %}>
             {% if r.can_edit and r.first_of_order %}
             <details class="pop right">
               <summary class="icon-btn" aria-label="Delete order {{ r.order_id }}">{{ icon('trash', 16) }}</summary>
@@ -210,10 +211,9 @@
         <p class="empty hidden" id="no-match">No orders match. <button class="link js-clear-search" type="button">Clear search</button></p>
       </div>
 
-
-            {# ============================== ADD NEW ORDER (editors) #}
+      {# ---------------------------------------------------------------- add new order (editors) #}
       {% if user.is_editor %}
-      <details class="add-order">
+      <details data-tour="add" class="add-order" {% if flash and flash.kind == 'error' and 'order' in flash.message|lower %}open{% endif %}>
         <summary class="add-btn">{{ icon('plus', 16) }}Add new order</summary>
         <form class="add-form" method="post" action="/today/orders">
           <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="date" value="{{ d }}">
@@ -267,6 +267,7 @@
           </div>
           <div class="form-actions">
             <button class="btn primary" type="submit">Save order</button>
+            <span class="hint">Prices come from the price list for {{ view.day.strftime('%d %b') }}.</span>
           </div>
         </form>
       </details>
@@ -275,9 +276,3 @@
   </main>
 </div>
 {% endblock %}
-
-
-
-
-
-    

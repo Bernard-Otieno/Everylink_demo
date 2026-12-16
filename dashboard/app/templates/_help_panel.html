@@ -1,0 +1,38 @@
+{# The round ? button on every page: "Show me around" (tour) and "What does this mean?" (panel).
+   Included by _sidebar.html. Texts: services/help_content.py #}
+{% set help = help_for(active, user) %}
+<div class="help-fab">
+  <details class="pop help-menu">
+    <summary class="help-btn" aria-label="Help">?</summary>
+    <div class="pop-panel menu-list help-list">
+      {% if help.tour %}<button type="button" class="menu-option js-tour-start">Show me around</button>{% endif %}
+      <button type="button" class="menu-option js-legend-open">What does this mean?</button>
+    </div>
+  </details>
+</div>
+
+<div class="guide-shade js-legend-close" hidden></div>
+<aside class="guide" id="legend" aria-label="What does this mean?" hidden>
+  <div class="guide-head">
+    <h2>What does this mean?</h2>
+    <button type="button" class="icon-btn js-legend-close" aria-label="Close">{{ icon('close', 20) }}</button>
+  </div>
+  {% if help.legend %}
+  <p class="guide-title">On this page</p>
+  <ul class="guide-list">
+    {% for e in help.legend %}
+    <li><span class="guide-sample">{{ e.sample | safe }}</span><span><strong>{{ e.label }}</strong><span>{{ e.text }}</span></span></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <p class="guide-title">On every page</p>
+  <ul class="guide-list">
+    {% for e in help.every_page %}
+    <li><span class="guide-sample">{{ e.sample | safe }}</span><span><strong>{{ e.label }}</strong><span>{{ e.text }}</span></span></li>
+    {% endfor %}
+  </ul>
+  {% if help.tour %}<button type="button" class="btn primary small js-tour-start">Show me around</button>{% endif %}
+</aside>
+
+{# tour steps for setupTour() in today.js (read as data, not run) #}
+<script type="application/json" id="tour-data">{{ help.tour | tojson }}</script>

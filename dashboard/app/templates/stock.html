@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
+{% from "_help.html" import hint with context %}
 {% block title %}Stock · Everylink{% endblock %}
 {% block body %}
 {% set nav = view.nav %}
@@ -32,7 +33,7 @@
     <section class="title-row">
       <h1>Stock</h1>
       {% if user.is_admin %}
-      <div class="title-actions">
+      <div class="title-actions" data-tour="actions">
         <details class="pop right">
           <summary class="btn white">{{ icon('stock', 16) }}Adjust stock</summary>
           <form class="pop-panel wide" method="post" action="/stock/adjust">
@@ -80,33 +81,33 @@
     {% if error %}<div class="banner error" role="alert">{{ error }}</div>{% endif %}
 
     {# ---------------------------------------------------------------- the three cards #}
-    <div class="stock-cards">
+    <div class="stock-cards" data-tour="cards">
       <section class="stock-card dark">
-        <h2>Negative stock balance</h2>
+        <h2>Negative stock balance {{ hint('stock.negative') }}</h2>
         <p class="big{% if a.short %} red{% endif %}">{{ a.short or 0 }}</p>
         <span class="card-ic">{{ icon('warning', 44) }}</span>
       </section>
       <section class="stock-card lime">
-        <h2>Reorder needed</h2>
+        <h2>Reorder needed {{ hint('stock.reorder') }}</h2>
         <p class="big">{{ a.reorder or 0 }}</p>
         <span class="card-ic">{{ icon('truck', 44) }}</span>
       </section>
       <section class="stock-card">
-        <h2>Awaiting delivery</h2>
+        <h2>Awaiting delivery {{ hint('stock.awaiting') }}</h2>
         <p class="big">{{ a.awaiting_delivery or 0 }}</p>
         <span class="card-ic">{{ icon('box', 44) }}</span>
       </section>
     </div>
 
     {# ---------------------------------------------------------------- stock by item #}
-    <section class="table-card stock-table" aria-label="Stock by item">
+    <section class="table-card stock-table" aria-label="Stock by item" data-tour="table">
       <div class="table-head">
         <h2>Stock by item</h2>
         <span class="muted">{{ view.rows | length }} items</span>
       </div>
       <div class="st th" role="row">
-        <span>Item</span><span class="center">Available to sell</span><span class="center">In stock</span>
-        <span class="center">Undelivered</span><span class="center">Reorder at</span><span>Status</span>
+        <span>Item</span><span class="center">Available to sell {{ hint('stock.available') }}</span><span class="center">In stock</span>
+        <span class="center">Undelivered</span><span class="center">Reorder at {{ hint('stock.reorder_at') }}</span><span>Status {{ hint('stock.see') }}</span>
       </div>
       {% for r in view.rows %}
       <div class="st{% if r.short %} short{% endif %}" role="row" data-search="{{ r.item | lower }}">
@@ -137,8 +138,8 @@
     </section>
 
     {# ---------------------------------------------------------------- recent entries #}
-    <section class="panel entries">
-      <h2>Recent stock entries</h2>
+    <section class="panel entries" data-tour="entries">
+      <h2>Recent stock entries {{ hint('stock.entries') }}</h2>
       <p class="hint">The last 20 purchases and adjustments.{% if user.is_admin %} Undo one entered by mistake.{% endif %}</p>
       <div class="scroll-x">
         <table class="stats-table">

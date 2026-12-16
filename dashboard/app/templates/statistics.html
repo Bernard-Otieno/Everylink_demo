@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
+{% from "_help.html" import hint with context %}
 {% block title %}Statistics · Everylink{% endblock %}
 {% macro trend(c) -%}
   {% if c %}<span class="trend {{ 'up' if c.up else 'down' }}">{{ '↗' if c.up else '↘' }} {{ c.pct }}%</span>{% endif %}
@@ -40,12 +41,13 @@
       <p class="hello">{{ stats.label }}</p>
       <h1>Statistics</h1>
     </section>
-    <div class="period-row">
+    <div class="period-row" data-tour="period">
       <nav class="tabs" aria-label="Period">
         {% for key, label in periods %}
         <a class="tab{% if key == stats.key %} on{% endif %}" href="/statistics?period={{ key }}&date={{ stats.anchor.isoformat() }}"{% if key == stats.key %} aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
       </nav>
+      {{ hint('stats.period') }}
       <a class="btn white" href="/statistics/export.csv?{{ q }}">{{ icon('export', 16) }}Export CSV</a>
     </div>
 
@@ -73,7 +75,7 @@
 
     {# ---------------------------------------------------------------- chart card + side cards #}
     <div class="stats-grid">
-      <section class="panel chart-card" id="sales-chart">
+      <section class="panel chart-card" id="sales-chart" data-tour="chart">
         <div class="metric-tabs" role="tablist" aria-label="Chart">
           <button type="button" class="metric-tab on" role="tab" aria-selected="true" data-series="sales">Delivered Sales</button>
           {% if money %}<button type="button" class="metric-tab" role="tab" aria-selected="false" data-series="margin">Margin</button>{% endif %}
@@ -109,7 +111,7 @@
         </figure>
       </section>
 
-      <section class="panel side-cards">
+      <section class="panel side-cards" data-tour="side">
         {% if money %}
         <div class="lime-card">
           <p>Average Margin per order</p>
@@ -124,7 +126,7 @@
         </div>
         {% set n_issues = stats.issues.issues or 0 %}
         <div class="issue-card" title="Missing payments {{ stats.issues.missing_payments or 0 }} · payment differences {{ stats.issues.payment_differences or 0 }} · missing phones {{ stats.issues.missing_phones or 0 }} · shared phones {{ stats.issues.shared_phones or 0 }} · negative stock {{ stats.issues.negative_stock or 0 }}">
-          <p>Issue Reported</p>
+          <p>Issue Reported {{ hint('stats.issues') }}</p>
           <p class="metric"><span class="big red">{{ n_issues }}</span><span class="unit dark-unit">{{ 'case' if n_issues == 1 else 'cases' }}</span></p>
         </div>
       </section>
@@ -132,7 +134,7 @@
 
     {# ---------------------------------------------------------------- dark strip #}
     <section class="strip dark-strip">
-      <div><p>Paid</p><p class="strip-value">{{ (s.paid or 0) | kes }} KES</p></div>
+      <div><p>Paid {{ hint('stats.strip') }}</p><p class="strip-value">{{ (s.paid or 0) | kes }} KES</p></div>
       <div><p>Items per order</p><p class="strip-value">{{ s.items_per_order or 0 }}</p></div>
       <div><p>Ordered by phone</p><p class="strip-value">{{ s.phone_orders or 0 }}</p></div>
       <div><p>Cancelled</p><p class="strip-value">{{ s.cancelled or 0 }}</p></div>
@@ -144,8 +146,8 @@
     </section>
 
     {# ---------------------------------------------------------------- units sold per item #}
-    <section class="panel">
-      <h2>Units sold per item</h2>
+    <section class="panel" data-tour="units">
+      <h2>Units sold per item {{ hint('stats.units') }}</h2>
       <p class="hint">Delivered units by item, most sold first. {{ stats.total_units }} units in total. Sales and margin use the prices each order was sold at.</p>
       <div class="scroll-x">
         <table class="stats-table">
@@ -173,7 +175,7 @@
     <div class="two-up">
       {% if money %}
       <section class="panel">
-        <h2>Margin on goods</h2>
+        <h2>Margin on goods {{ hint('stats.margin') }}</h2>
         <p class="hint">Delivered orders, {{ stats.label }}.</p>
         <div class="mini-cards margin-cards">
           <div class="lime-card"><p>Total margin</p><p class="metric"><span class="big">{{ (s.margin or 0) | kes }}</span><span class="unit">KES</span></p></div>
@@ -187,8 +189,8 @@
         </ul>
       </section>
       {% endif %}
-      <section class="panel">
-        <h2>Orders by rider</h2>
+      <section class="panel" data-tour="riders">
+        <h2>Orders by rider {{ hint('stats.riders') }}</h2>
         <p class="hint">All orders (cancelled left out), {{ stats.label }}. Sales are delivered orders.</p>
         <div class="rider-bars">
           {% for r in stats.riders %}

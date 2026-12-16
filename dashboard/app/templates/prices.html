@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon %}
+{% from "_help.html" import hint with context %}
 {% block title %}Prices · Everylink{% endblock %}
 {% block body %}
 {% set nav = view.nav %}
@@ -60,9 +61,9 @@
 
     {# ---------------------------------------------------------------- the three cards (buying prices needed) #}
     {% if money_ok %}
-    <div class="stock-cards">
+    <div class="stock-cards" data-tour="cards">
       <section class="stock-card lime">
-        <h2>Margin on delivered orders</h2>
+        <h2>Margin on delivered orders {{ hint('prices.margin_card') }}</h2>
         <p class="metric"><span class="big">{{ view.cards.margin_pct if view.cards.margin_pct is not none else '—' }}</span><span class="unit">%</span></p>
       </section>
       <section class="stock-card">
@@ -78,8 +79,8 @@
 
     <div class="prices-grid{% if not user.is_admin %} single{% endif %}">
       {# ---------------------------------------------------------------- price list #}
-      <section class="panel price-list" aria-label="Price list">
-        <h2>Price list</h2>
+      <section class="panel price-list" aria-label="Price list" data-tour="list">
+        <h2>Price list {{ hint('prices.notes') }}</h2>
         <p class="hint">Today’s prices. {% if money_ok %}Each bar is the selling price: dark = what we pay, lime = what we keep.{% endif %}</p>
         <div class="list-tools">
           <span class="muted">Sort by</span>
@@ -95,7 +96,7 @@
 
         <div class="pl th{% if not money_ok %} lean{% endif %}" role="row">
           <span>Item</span><span class="right">Selling</span>
-          {% if money_ok %}<span class="right">Buying</span><span class="right">Margin</span><span>Buy | Margin</span>{% endif %}
+          {% if money_ok %}<span class="right">Buying</span><span class="right">Margin</span><span>Buy | Margin {{ hint('prices.bar') }}</span>{% endif %}
           <span class="right">Sold</span><span class="right">In stock</span>
         </div>
         {% for g in view.groups %}
@@ -129,8 +130,8 @@
 
       {# ---------------------------------------------------------------- change a price (admins) #}
       {% if user.is_admin %}
-      <section class="panel change-price" id="change" aria-label="Change a price">
-        <h2>Change a price</h2>
+      <section class="panel change-price" id="change" aria-label="Change a price" data-tour="change">
+        <h2>Change a price {{ hint('prices.change') }}</h2>
         <p class="hint">Applies from 00:00 on the date you pick. Past orders keep their price.</p>
         <form class="price-form js-price-form" method="post" action="/prices">
           <input type="hidden" name="csrf" value="{{ csrf }}">
@@ -175,8 +176,8 @@
 
     {% if money_ok %}
     {# ---------------------------------------------------------------- margin per item #}
-    <section class="panel" aria-label="Margin per item">
-      <h2>Margin per item (KES per unit)</h2>
+    <section class="panel" aria-label="Margin per item" data-tour="charts">
+      <h2>Margin per item (KES per unit) {{ hint('prices.charts') }}</h2>
       <p class="hint">What one unit leaves after the buying price. Grey = not sold in the pilot yet.</p>
       <div class="hbars">
         {% for r in view.margin_bars %}
@@ -207,7 +208,7 @@
     {% endif %}
 
     {# ---------------------------------------------------------------- price changes #}
-    <section class="panel entries">
+    <section class="panel entries" data-tour="log">
       <h2>Price changes</h2>
       <p class="hint">The latest changes, newest first. Future dates are scheduled and not in use yet.</p>
       <div class="scroll-x">

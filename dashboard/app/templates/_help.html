@@ -1,0 +1,6 @@
+{% macro hint(key) -%}
+{%- set text = hint_text(key, user) -%}
+{%- if text -%}
+<button type="button" class="hint-dot" aria-label="What is this?" data-hint="{{ text }}">i</button>
+{%- endif -%}
+{%- endmacro %}

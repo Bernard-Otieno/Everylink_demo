@@ -1,6 +1,7 @@
 {# Sidebar shared by every page. Needs: user, csrf, nav, active ("today", "stats", ...)
    Numbers = things that need attention (Step 15); a badge hides when it is 0. #}
 {% from "_icons.html" import icon %}
+{% from "_help.html" import hint with context %}
   {# phones: slim top bar with the menu button; the sidebar slides in over the page #}
   <header class="mobile-bar">
     <button class="icon-btn dark js-menu-open" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">{{ icon('menu', 22) }}</button>
@@ -18,8 +19,8 @@
           <p class="brand-hub">Kilgoris hub</p>
         </div>
       </div>
-      <nav class="menu" aria-label="Main menu">
-        <p class="menu-title">MENU</p>
+      <nav class="menu" aria-label="Main menu" data-tour="nav">
+        <p class="menu-title">MENU {{ hint('nav') }}</p>
         <a class="menu-item{% if active == 'today' %} active{% endif %}" href="/today"{% if active == 'today' %} aria-current="page"{% endif %} title="Today’s check">
           <span>{{ icon('today') }}<span class="label">Today’s check</span></span>{% if nav.today_open %}<span class="count todo" title="{{ nav.today_open }} of today's orders not delivered yet">{{ nav.today_open }}</span>{% endif %}</a>
         <a class="menu-item{% if active == 'orders' %} active{% endif %}" href="/orders"{% if active == 'orders' %} aria-current="page"{% endif %} title="Orders">
@@ -47,3 +48,4 @@
       </form>
     </div>
   </aside>
+  {% include "_help_panel.html" %}

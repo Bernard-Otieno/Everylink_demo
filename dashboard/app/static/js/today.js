@@ -172,6 +172,135 @@ function setupMenu() {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
 }
 
+/* ⓘ hints: hover, focus or tap a dot to see its text in a small bubble. */
+function setupHints() {
+  const dots = document.querySelectorAll(".hint-dot[data-hint]");
+  if (!dots.length) return;
+  const bubble = document.createElement("div");
+  bubble.className = "hint-bubble";
+  bubble.setAttribute("role", "tooltip");
+  bubble.hidden = true;
+  document.body.appendChild(bubble);
+  let pinned = null;                                   // a dot opened by tapping stays open
+
+  function show(dot) {
+    bubble.textContent = dot.dataset.hint;
+    bubble.hidden = false;
+    const r = dot.getBoundingClientRect(), b = bubble.getBoundingClientRect();
+    let left = r.left + r.width / 2 - b.width / 2;
+    left = Math.max(8, Math.min(left, window.innerWidth - b.width - 8));
+    let top = r.top - b.height - 8;
+    if (top < 8) top = r.bottom + 8;                   // no room above: show below
+    bubble.style.left = left + "px";
+    bubble.style.top = top + "px";
+  }
+  function hide() { if (!pinned) bubble.hidden = true; }
+
+  dots.forEach((dot) => {
+    dot.addEventListener("mouseenter", () => show(dot));
+    dot.addEventListener("mouseleave", hide);
+    dot.addEventListener("focus", () => show(dot));
+    dot.addEventListener("blur", () => { pinned = null; hide(); });
+    dot.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();          // don't open or follow what the dot sits in
+      if (pinned === dot) { pinned = null; bubble.hidden = true; return; }
+      pinned = dot; show(dot);
+    });
+  });
+  document.addEventListener("click", () => { pinned = null; bubble.hidden = true; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { pinned = null; bubble.hidden = true; } });
+  window.addEventListener("scroll", () => { pinned = null; bubble.hidden = true; }, { passive: true });
+}
+
+/* "What does this mean?": opens the side panel that explains every colour and badge on the page. */
+function setupLegend() {
+  const panel = document.getElementById("legend");
+  if (!panel) return;
+  const shade = document.querySelector(".guide-shade");
+  function setOpen(on) {
+    panel.hidden = !on;
+    shade.hidden = !on;
+    document.querySelectorAll(".help-menu").forEach((d) => d.removeAttribute("open"));
+    if (on) panel.querySelector(".js-legend-close").focus();
+  }
+  document.querySelectorAll(".js-legend-open").forEach((b) => b.addEventListener("click", () => setOpen(true)));
+  document.querySelectorAll(".js-legend-close").forEach((b) => b.addEventListener("click", () => setOpen(false)));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) setOpen(false); });
+  panel.querySelectorAll(".js-tour-start").forEach((b) => b.addEventListener("click", () => setOpen(false)));
+}
+
+/* "Show me around": highlights the page's parts one by one (steps come from help_content.py). */
+function setupTour() {
+  const data = document.getElementById("tour-data");
+  const starts = document.querySelectorAll(".js-tour-start");
+  if (!data || !starts.length) return;
+  const all = JSON.parse(data.textContent || "[]");
+  const ring = document.createElement("div"), card = document.createElement("div");
+  ring.className = "tour-ring"; card.className = "tour-card";
+  card.setAttribute("role", "dialog"); card.setAttribute("aria-live", "polite");
+  ring.hidden = card.hidden = true;
+  document.body.append(ring, card);
+  let steps = [], i = 0;
+
+  const visible = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.right > 0 && r.left < window.innerWidth;
+  };
+  function targets() {                                 // only steps whose part is on screen for this person
+    return all.map((s) => ({ ...s, el: document.querySelector(`[data-tour="${s.target}"]`) }))
+              .filter((s) => s.el && visible(s.el));
+  }
+  function place() {
+    const s = steps[i], r = s.el.getBoundingClientRect(), pad = 6;
+    Object.assign(ring.style, { left: r.left - pad + "px", top: r.top - pad + "px",
+                                width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
+    const c = card.getBoundingClientRect();
+    let top = r.bottom + 14;
+    if (top + c.height > window.innerHeight - 8) top = Math.max(8, r.top - c.height - 14);
+    let left = Math.max(8, Math.min(r.left, window.innerWidth - c.width - 8));
+    card.style.left = left + "px"; card.style.top = top + "px";
+  }
+  function show(n) {
+    i = n;
+    const s = steps[i];
+    card.innerHTML = "";
+    const count = document.createElement("p"); count.className = "tour-count"; count.textContent = `${i + 1} of ${steps.length}`;
+    const title = document.createElement("p"); title.className = "tour-title"; title.textContent = s.title;
+    const text = document.createElement("p"); text.className = "tour-text"; text.textContent = s.text;
+    const nav = document.createElement("div"); nav.className = "tour-nav";
+    const skip = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: "Close" });
+    const back = Object.assign(document.createElement("button"), { type: "button", className: "btn white small", textContent: "Back" });
+    const next = Object.assign(document.createElement("button"), { type: "button", className: "btn primary small",
+                                                                   textContent: i === steps.length - 1 ? "Done" : "Next" });
+    back.disabled = i === 0;
+    skip.addEventListener("click", end);
+    back.addEventListener("click", () => show(i - 1));
+    next.addEventListener("click", () => (i === steps.length - 1 ? end() : show(i + 1)));
+    nav.append(skip, back, next);
+    card.append(count, title, text, nav);
+    ring.hidden = card.hidden = false;
+    s.el.scrollIntoView({ block: "center", behavior: "instant" });
+    place();
+    next.focus();
+  }
+  function end() { ring.hidden = card.hidden = true; steps = []; }
+  function start() {
+    document.querySelectorAll(".help-menu").forEach((d) => d.removeAttribute("open"));
+    steps = targets();
+    if (steps.length) show(0);
+  }
+  starts.forEach((b) => b.addEventListener("click", start));
+  document.addEventListener("keydown", (e) => {
+    if (!steps.length) return;
+    if (e.key === "Escape") end();
+    if (e.key === "ArrowRight" && i < steps.length - 1) show(i + 1);
+    if (e.key === "ArrowLeft" && i > 0) show(i - 1);
+  });
+  window.addEventListener("resize", () => { if (steps.length) place(); });
+  window.addEventListener("scroll", () => { if (steps.length) place(); }, { passive: true });
+}
+
+
 // Start everything once the page has loaded
 document.addEventListener("DOMContentLoaded", () => {
   setupSearch();
@@ -185,4 +314,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupOrderPanels();
   setupLoginSlides();
   setupMenu();
+  setupHints();
+  setupLegend();
+  setupTour();
 });
