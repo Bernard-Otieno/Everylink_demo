@@ -115,6 +115,15 @@ Sources reconciled: live "Everylink data architecture" page (09/12), Developer h
 ## Change log
 - Every write (create, edit, void, restore, status change) logs who, when, what changed and why.
 
+## Dashboard speed (16/12/2026)
+- Hosting: Render (Frankfurt) + Supabase (Europe). Free plan sleep after 15 min idle is accepted for now (first load after a break takes 30-60 s).
+- Each Supabase call costs ~150-250 ms from Render whatever its size, so pages make as few rounds of calls as possible.
+- Every page runs its calls side by side (services/parallel.py: together / later). Statistics and Riders take one round.
+- "Who is signed in" (role, active) is re-checked at most every 60 s, kept in the signed session cookie. A deactivation or role change applies within 60 s; RLS still checks every data call.
+- Menu badges are counted in the background on every page (services/nav_service.py) and kept 30 s; any save clears them.
+- Small answers that rarely change (first order date) are kept 10 min (services/kept.py); any save clears them.
+- A timing log line per page (services/timing.py) shows total time and the slowest calls in Render → Logs. Only the path is logged, never search words.
+
 ## Build steps
 1. Supabase project - done
 2. Tables - done

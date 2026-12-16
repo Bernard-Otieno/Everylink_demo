@@ -77,13 +77,15 @@ class SupabaseClient:
         return r.json() if r.content else None
 
     def select(self, token: str, table: str, columns: str, filters: dict | None = None,
-               order: str | None = None) -> list[dict]:
-        """Reads rows. filters = {"column": value} means column equals value."""
+               order: str | None = None, limit: int | None = None) -> list[dict]:
+        """Reads rows. filters = {"column": value} means column equals value. limit = at most this many rows."""
         params = {"select": columns}
         for k, v in (filters or {}).items():
             params[k] = f"eq.{v}"
         if order:
             params["order"] = order
+        if limit:
+            params["limit"] = str(limit)
         r = self.http.get(f"{self.url}/rest/v1/{table}", headers=self._headers(token), params=params)
         if r.status_code >= 400:
             raise SupabaseError(_message(r))
@@ -110,9 +112,12 @@ class SupabaseClient:
         return r.json()
 
     def select_range(self, token: str, table: str, columns: str, column: str, start: str, end: str,
-                     order: str | None = None) -> list[dict]:
-        """Rows where `column` is between start and end (both included), e.g. orders in a week."""
-        params = {"select": columns, "and": f"({column}.gte.{start},{column}.lte.{end})"}
+                     order: str | None = None, where: dict | None = None) -> list[dict]:
+        """Rows where `column` is between start and end (both included), e.g. orders in a week.
+
+        where = extra conditions in Supabase's own words, e.g. {"rider_id": "is.null", "status": "neq.cancelled"}.
+        """
+        params = {"select": columns, "and": f"({column}.gte.{start},{column}.lte.{end})"} | (where or {})
         if order:
             params["order"] = order
         r = self.http.get(f"{self.url}/rest/v1/{table}", headers=self._headers(token), params=params)

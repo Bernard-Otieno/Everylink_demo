@@ -5,6 +5,7 @@ from datetime import date, timedelta
 
 from ..session import User
 from ..supabase import supabase
+from .kept import remember
 from .parallel import together
 from .today_service import today_eat
 
@@ -65,6 +66,14 @@ def period_label(key: str, start: date, end: date) -> str:
     if (start.year, start.month) == (end.year, end.month):
         return f"{start.day} – {end.day} {end:%b %Y}"
     return f"{start.day} {start:%b} – {end.day} {end:%b %Y}"
+
+def first_order_day(user: User, today: date) -> date:
+    """The day of the very first order. Kept for 10 minutes (and forgotten after any save)."""
+    def fetch():
+        rows = supabase.select(user.token, "v_orders", "order_date", order="order_date", limit=1)
+        return rows[0]["order_date"] if rows else None
+    day = remember(("first_order_day", user.user_id), 600, fetch)
+    return date.fromisoformat(day) if day else today
 
 
 def previous_range(start: date, end: date) -> tuple[date, date]:
@@ -196,8 +205,7 @@ def load_stats(user: User, key: str, on: str | None = None,
     key = key if key in dict(PERIODS) else "week"
     today = today_eat()
     anchor = min(parse_date(on, today), today)                 # never in the future
-    orders = supabase.select(user.token, "v_orders", "order_date,delivery_pref,status")
-    first_day = min((date.fromisoformat(o["order_date"]) for o in orders), default=today)
+    first_day = first_order_day(user, today)
     start, full_end = period_range(key, anchor, today, first_day,
                                    parse_date(custom_from, None), parse_date(custom_to, None))
     end = min(full_end, today)                                 # the current period stops at today
@@ -216,6 +224,8 @@ def load_stats(user: User, key: str, on: str | None = None,
         "items": lambda: supabase.rpc(user.token, "stats_by_item", p),
         "issues": lambda: supabase.rpc(user.token, "stats_issues", p),
         "riders": lambda: supabase.rpc(user.token, "stats_by_rider", p),
+        "prefs": lambda: supabase.select_range(user.token, "v_orders", "delivery_pref", "order_date",
+                                               start.isoformat(), end.isoformat(), where={"status": "neq.cancelled"}),
     }
     if key != "all":                                   # nothing before "all time" to compare with
         ps, pe = previous_range(start, end)
@@ -249,9 +259,8 @@ def load_stats(user: User, key: str, on: str | None = None,
     view.riders = [{**r, "bar": round(r["orders"] / top_orders * 100)} for r in riders]
 
     # ---- 7. delivery preference (cancelled left out)
-    in_period = [o for o in orders if start.isoformat() <= o["order_date"] <= end.isoformat() and o["status"] != "cancelled"]
-    view.prefs = {"weekly": sum(o["delivery_pref"] == "weekly" for o in in_period),
-                  "daily": sum(o["delivery_pref"] == "daily" for o in in_period)}
+    view.prefs = {"weekly": sum(o["delivery_pref"] == "weekly" for o in got["prefs"]),
+                  "daily": sum(o["delivery_pref"] == "daily" for o in got["prefs"])}
 
     # ---- 8. sidebar numbers
     return view

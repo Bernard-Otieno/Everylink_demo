@@ -5,6 +5,7 @@ from threading import Lock
 from ..session import User
 from ..supabase import SupabaseError, supabase
 from .parallel import later
+from .kept import forget_kept
 
 KEEP_FOR = 30                                   # seconds
 _kept: dict[str, tuple[float, dict]] = {}       # user_id -> (when counted, counts)
@@ -64,4 +65,5 @@ def setup_nav_cache(app) -> None:
         response = await call_next(request)
         if request.method == "POST":
             forget_nav_counts()
+            forget_kept()
         return response

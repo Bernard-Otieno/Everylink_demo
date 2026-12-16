@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from ..session import User
 from ..supabase import supabase
 from .parallel import together
-from .stats_service import PERIODS, parse_date, period_label, period_range, short_date, step
+from .stats_service import PERIODS, parse_date, period_label, period_range, short_date, step, first_order_day
 from .today_service import today_eat
 
 
@@ -73,8 +73,7 @@ def load_riders(user: User, key: str, on: str | None = None,
     key = key if key in dict(PERIODS) else "week"
     today = today_eat()
     anchor = min(parse_date(on, today), today)
-    everyone = supabase.rpc(user.token, "rider_stats", {"p_from": None, "p_to": None}) or []
-    first_day = min((date.fromisoformat(r["first_order"]) for r in everyone if r["first_order"]), default=today)
+    first_day = first_order_day(user, today)
     start, full_end = period_range(key, anchor, today, first_day,
                                    parse_date(custom_from, None), parse_date(custom_to, None))
     end = min(full_end, today)
@@ -90,6 +89,10 @@ def load_riders(user: User, key: str, on: str | None = None,
     got = together(
         days=lambda: supabase.rpc(user.token, "rider_days", p),
         stats=lambda: supabase.rpc(user.token, "rider_stats", p),
+        waiting=lambda: supabase.select_range(        # only orders with no rider (not cancelled)
+            user.token, "v_orders", "order_id,order_date,farmer_name", "order_date",
+            start.isoformat(), end.isoformat(), order="order_date,order_id",
+            where={"rider_id": "is.null", "status": "neq.cancelled"}),
     )
 
     # ---- 2. orders per rider per bar
@@ -98,11 +101,7 @@ def load_riders(user: User, key: str, on: str | None = None,
     for d in got["days"] or []:
         counts = per_rider.setdefault(d["rider_id"], [0] * len(view.buckets))
         counts[_bucket_index(date.fromisoformat(d["day"]), view.buckets)] += int(d["orders"])
-    if per_rider.get(None):                            # orders with no rider: list them so each can be opened
-        view.waiting = [_waiting_link(o) for o in supabase.select_range(
-            user.token, "v_orders", "order_id,order_date,farmer_name,rider_id,status", "order_date",
-            start.isoformat(), end.isoformat(), order="order_date,order_id")
-            if o["rider_id"] is None and o["status"] != "cancelled"]
+    view.waiting = [_waiting_link(o) for o in got["waiting"]]   # orders with no rider: each one can be opened
 
     # ---- 3. one card per rider
     stats = got["stats"] or []
