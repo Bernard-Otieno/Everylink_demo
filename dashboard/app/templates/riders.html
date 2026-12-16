@@ -202,6 +202,82 @@
       </div>
     </section>
     {% endif %}
+
+    {# ---------------------------------------------------------------- routes and milk points #}
+    <section class="panel routes" aria-label="Routes" data-tour="routes">
+      <div class="table-head">
+        <div>
+          <h2>Routes {{ hint('riders.routes') }}</h2>
+          <p class="hint">Each route has milk points; each customer belongs to one milk point. A new rider takes over from a date, so earlier days keep the rider they had.</p>
+        </div>
+        {% if user.is_admin %}
+        <details class="pop right">
+          <summary class="btn white small">{{ icon('plus', 16) }}Add route</summary>
+          <form class="pop-panel wide" method="post" action="/riders/routes/new">
+            <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ here }}">
+            <p class="pop-title">Add a route</p>
+            <label>Name <input type="text" name="name" maxlength="60" required placeholder="e.g. North route"></label>
+            <div class="pair">
+              <label>Rider (optional)
+                <select name="rider_id"><option value="">Not yet</option>{% for rd in view.riders %}<option value="{{ rd.rider_id }}">{{ rd.name }}</option>{% endfor %}</select>
+              </label>
+              <label>From <input type="date" name="from_date" value="{{ today.isoformat() }}"></label>
+            </div>
+            <button class="btn primary small" type="submit">Add route</button>
+          </form>
+        </details>
+        {% endif %}
+      </div>
+
+      <div class="route-cards">
+        {% for r in view.routes %}
+        <article class="route-card"{% if loop.first %} data-tour="route"{% endif %}>
+          <div class="route-head">
+            <div>
+              <p class="rider-name">{{ r.name }}</p>
+              <p class="muted small">{% if r.rider_name %}{{ r.rider_name }} · since {{ r.from_label }}{% else %}No rider yet{% endif %}</p>
+            </div>
+            {% if user.is_admin %}
+            <details class="pop right">
+              <summary class="icon-btn" aria-label="Change {{ r.name }}">{{ icon('down', 18) }}</summary>
+              <div class="pop-panel">
+                <form method="post" action="/riders/routes/{{ r.route_id }}/rider" class="stack">
+                  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ here }}">
+                  <p class="pop-title">Change rider · {{ r.name }}</p>
+                  <label>Rider <select name="rider_id" required>{% for rd in view.riders %}<option value="{{ rd.rider_id }}"{% if rd.rider_id == r.rider_id %} selected{% endif %}>{{ rd.name }}</option>{% endfor %}</select></label>
+                  <label>From <input type="date" name="from_date" value="{{ today.isoformat() }}" required></label>
+                  <button class="btn primary small" type="submit">Save</button>
+                </form>
+                <form method="post" action="/riders/routes/{{ r.route_id }}/points" class="stack split-top">
+                  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ here }}">
+                  <label>New milk point <input type="text" name="name" maxlength="60" required placeholder="e.g. Milk point M"></label>
+                  <button class="btn white small" type="submit">Add milk point</button>
+                </form>
+                <form method="post" action="/riders/remove/routes/{{ r.route_id }}" class="stack split-top">
+                  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="back" value="{{ here }}">
+                  <p class="hint">Remove the route. Customers keep their orders; their milk point shows as not set.</p>
+                  <label>Reason <input type="text" name="reason" maxlength="200" required placeholder="e.g. merged with East route"></label>
+                  <button class="btn danger small" type="submit">Remove route</button>
+                </form>
+              </div>
+            </details>
+            {% endif %}
+          </div>
+          <p class="chips">
+            {% for p in r.milk_points %}<span class="chip" title="{{ p.customers }} customers">{{ p.name }} · {{ p.customers }}</span>{% else %}<span class="muted small">No milk points yet</span>{% endfor %}
+          </p>
+          {% if r.history | length > 1 %}
+          <details class="route-history">
+            <summary class="link small">Rider history</summary>
+            <ul>{% for h in r.history %}<li class="small">{{ h.rider }} · from {{ h.from_label }}</li>{% endfor %}</ul>
+          </details>
+          {% endif %}
+        </article>
+        {% else %}
+        <p class="empty">No routes yet.{% if user.is_admin %} Use “Add route”.{% endif %}</p>
+        {% endfor %}
+      </div>
+    </section>
   </main>
 </div>
 {% endblock %}

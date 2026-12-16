@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% from "_help.html" import hint with context %}
+{% block title %}Customers · Everylink{% endblock %}
+{% block body %}
+{% set active = "customers" %}
+{% set c = view.customer %}
+{% set can_edit = user.role in ('admin', 'operations') %}
+<div class="app">
+
+  {% include "_sidebar.html" %}
+
+  <main class="main">
+    <header class="topbar">
+      {# search runs on the server, so it covers every page of the list; it keeps the tab #}
+      <form class="search" method="get" action="/customers" role="search" data-tour="search">
+        {{ icon('search', 16) }}
+        <input type="search" name="q" value="{{ f.q }}" placeholder="Search name, ID or milk point" aria-label="Search customers">
+        <input type="hidden" name="tab" value="{{ f.tab }}">
+      </form>
+      <div class="topbar-right">
+        <div class="dates">
+          <div class="date-line"><span>Today</span><span>{{ today.strftime('%Y.%m.%d.') }}</span></div>
+          <div class="date-line"><span>Latest update</span><span>{{ now.strftime('%Y.%m.%d.') }}</span></div>
+        </div>
+        <div class="hub">
+          <div class="hub-dot" aria-hidden="true"></div>
+          <div><p class="hub-name">Kilgoris hub</p><p class="hub-team">Field team</p></div>
+          {{ icon('down', 20) }}
+        </div>
+      </div>
+    </header>
+
+    <section class="title-row">
+      <h1>Customers</h1>
+    </section>
+
+    {% if flash %}
+    <div class="banner {{ 'error' if flash.kind == 'error' else 'ok' }}" role="status"><span>{{ flash.message }}</span></div>
+    {% endif %}
+    {% if error %}<div class="banner error" role="alert">{{ error }}</div>{% endif %}
+
+    {# ---------------------------------------------------------------- tabs + search #}
+    <div class="period-row">
+      <nav class="tabs" aria-label="Customer lists" data-tour="tabs">
+        {% for t in view.tabs %}
+        <a class="tab{% if t.on %} on{% endif %}" href="{{ f.query(tab=t.key, page=1, open_id='') }}"{% if t.on %} aria-current="page"{% endif %}>
+          {{ t.label }}<span class="tab-count">{{ t.count }}</span></a>
+        {% endfor %}
+      </nav>
+      {{ hint('customers.tabs') }}
+    </div>
+
+    <div class="customers-grid{% if c %} with-panel{% endif %}">
+      {# ---------------------------------------------------------------- the list #}
+      <section class="table-card customer-list" aria-label="Customers" data-tour="list">
+        <div class="table-head">
+          <div>
+            <h2>{{ (view.tabs | selectattr('on') | first).label if view.tabs else 'All' }} customers</h2>
+            <p class="hint">Each customer has their own ID. Phone is optional and can be shared.</p>
+          </div>
+        </div>
+        <div class="cl th" role="row">
+          <span>Customer</span><span>Rider</span><span class="right">Orders</span><span>Last</span>
+          <span class="right">Spent {{ hint('customers.spent') }}</span><span>Note {{ hint('customers.tags') }}</span>
+        </div>
+        {% for r in view.rows %}
+        <a class="cl{% if c and c.farmer_id == r.farmer_id %} on{% endif %}" role="row" href="{{ f.query(open_id=r.farmer_id) }}"{% if loop.first %} data-tour="row"{% endif %}>
+          <span class="cust">
+            <span class="cell"><strong>{{ r.name }}</strong></span>
+            <span class="cell muted small">{{ r.where }}</span>
+          </span>
+          <span class="cell">{{ r.rider_name or '—' }}</span>
+          <span class="right num">{{ r.orders }}</span>
+          <span class="muted">{{ r.last_label }}</span>
+          <span class="right num">{{ '{:,.0f}'.format(r.spent) }}</span>
+          <span class="tags">
+            {% for t in r.tags[:2] %}<span class="pill dot {{ t.tone }}">{{ t.label }}</span>{% endfor %}
+          </span>
+        </a>
+        {% else %}
+        <p class="empty">{% if f.q %}No customers match “{{ f.q }}”. <a class="link" href="{{ f.query(q='', page=1) }}">Clear search</a>{% else %}No customers in this list.{% endif %}</p>
+        {% endfor %}
+
+        <footer class="pager">
+          <span class="muted">{{ view.first }}–{{ view.last }} of {{ view.total }}</span>
+          <span class="pager-btns">
+            {% if view.has_prev %}<a class="page-btn" href="{{ f.query(page=f.page - 1) }}" aria-label="Previous page">{{ icon('left', 18) }}</a>
+            {% else %}<span class="page-btn off" aria-hidden="true">{{ icon('left', 18) }}</span>{% endif %}
+            {% if view.has_next %}<a class="page-btn dark" href="{{ f.query(page=f.page + 1) }}" aria-label="Next page">{{ icon('right', 18) }}</a>
+            {% else %}<span class="page-btn off" aria-hidden="true">{{ icon('right', 18) }}</span>{% endif %}
+          </span>
+        </footer>
+      </section>
+
+      {# ---------------------------------------------------------------- the side panel #}
+      {% if c %}
+      <aside class="panel customer-panel" aria-label="{{ c.name }}" data-tour="panel">
+        <a class="icon-btn panel-close" href="{{ f.query(open_id='') }}" aria-label="Close">{{ icon('close', 18) }}</a>
+        <div class="cp-head">
+          <div class="rider-avatar" aria-hidden="true">{{ c.name[:1] }}</div>
+          <div>
+            <p class="cp-name">{{ c.name }}</p>
+            <p class="muted small">{{ c.farmer_id }}{% if c.milk_point %} · {{ c.milk_point }}{% endif %}{% if c.rider_name %} · {{ c.rider_name.split(' ')[0] }}’s route{% endif %}</p>
+            {% if c.phone %}<p class="muted small">{{ c.phone }}</p>{% endif %}
+          </div>
+        </div>
+        {% set tags = c.tags %}
+        {% if tags %}<p class="tags">{% for t in tags %}<span class="pill dot {{ t.tone }}">{{ t.label }}</span>{% endfor %}</p>{% endif %}
+
+        <div class="cp-figures">
+          <div><p class="muted small">Orders</p><p class="mid">{{ c.orders }}</p></div>
+          <div><p class="muted small">Spent {{ hint('customers.spent') }}</p><p class="mid">{{ '{:,.0f}'.format(c.spent) }} <small>KES</small></p>
+            <p class="muted small">Paid {{ '{:,.0f}'.format(c.paid) }}{% if c.owes %} · <span class="red-text">owes {{ '{:,.0f}'.format(c.owed) }}</span>{% endif %}</p></div>
+        </div>
+        <p class="cp-facts">{{ icon('outward', 16) }}<span>{{ c.facts }}</span></p>
+
+        <h3 class="cp-sub">Orders</h3>
+        <ul class="cp-orders">
+          {% for o in view.orders %}
+          <li>
+            <div class="cp-order-top"><span>{{ o.items_summary or 'No items' }}</span><span class="num">{{ '{:,.0f}'.format(o.order_value) }} <small>KES</small></span></div>
+            <p class="muted small">{{ o.date_label }}{% if o.rider_name %} · {{ o.rider_name }}{% endif %} · <a class="link" href="/today?date={{ o.order_date }}#{{ o.order_id }}">{{ o.order_id }}</a></p>
+            <p class="tags"><span class="pill dot {{ o.payment_tone }}">{{ o.payment_label }}</span> <span class="pill dot {{ o.delivery_tone }}">{{ o.delivery_label }}</span></p>
+          </li>
+          {% else %}
+          <li class="muted">No orders yet.</li>
+          {% endfor %}
+        </ul>
+
+        {% if can_edit %}
+        <form class="cp-form" method="post" action="/customers/{{ c.farmer_id }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="back" value="{{ f.query() }}">
+
+          {% if view.same_phone %}
+          <fieldset class="cp-check" data-tour="check">
+            <legend>Same phone as {{ hint('customers.check') }}</legend>
+            <p class="small">{% for o in view.same_phone %}<a class="link" href="{{ f.query(open_id=o.farmer_id) }}">{{ o.name }} ({{ o.farmer_id }})</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+            <label class="choice"><input type="radio" name="phone_check" value="same_person"{% if c.phone_check == 'same_person' %} checked{% endif %}> Same person</label>
+            {% if view.same_phone | length > 1 %}
+            <select name="same_as" aria-label="Same person as">
+              {% for o in view.same_phone %}<option value="{{ o.farmer_id }}"{% if c.same_as_farmer_id == o.farmer_id %} selected{% endif %}>{{ o.name }} ({{ o.farmer_id }})</option>{% endfor %}
+            </select>
+            {% else %}<input type="hidden" name="same_as" value="{{ view.same_phone[0].farmer_id }}">{% endif %}
+            <label class="choice"><input type="radio" name="phone_check" value="shared_phone"{% if c.phone_check == 'shared_phone' %} checked{% endif %}> Shared phone (different people)</label>
+            <label class="choice"><input type="radio" name="phone_check" value=""{% if not c.phone_check %} checked{% endif %}> Not decided yet</label>
+            <p class="hint">Nothing is merged. The choice is saved in the change log.</p>
+          </fieldset>
+          {% else %}
+          <input type="hidden" name="phone_check" value="{{ c.phone_check or '' }}">
+          <input type="hidden" name="same_as" value="{{ c.same_as_farmer_id or '' }}">
+          {% endif %}
+
+          <label class="cp-note">Note
+            <textarea name="note" rows="2" maxlength="300" placeholder="e.g. pays after the milk payment on Thursday">{{ c.note or '' }}</textarea>
+          </label>
+
+          <details class="cp-details"{% if not c.milk_point_id %} open{% endif %}>
+            <summary>Details: name, phone, milk point</summary>
+            <label>Name <input type="text" name="name" value="{{ c.name }}" maxlength="80" required></label>
+            <label>Phone <input type="tel" name="phone" value="{{ c.phone or '' }}" maxlength="20" placeholder="e.g. 0712 345 678"></label>
+            <label>Milk point {{ hint('customers.milk_point') }}
+              <select name="milk_point_id">
+                <option value="">Not set</option>
+                {% for p in view.milk_points %}<option value="{{ p.point_id }}"{% if p.point_id == c.milk_point_id %} selected{% endif %}>{{ p.label }}</option>{% endfor %}
+              </select>
+            </label>
+            <label class="choice"><input type="checkbox" name="not_farmer" value="yes"{% if c.not_farmer %} checked{% endif %}> Not a farmer</label>
+          </details>
+
+          <div class="panel-actions end">
+            <a class="btn white small" href="{{ f.query(open_id='') }}">Cancel</a>
+            <button class="btn primary small" type="submit">{{ icon('check', 16) }}Save</button>
+          </div>
+        </form>
+        {% else %}
+        <h3 class="cp-sub">Note</h3>
+        <p class="small">{{ c.note or '—' }}</p>
+        {% endif %}
+      </aside>
+      {% endif %}
+    </div>
+  </main>
+</div>
+{% endblock %}

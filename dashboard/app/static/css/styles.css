@@ -461,6 +461,59 @@ a.menu-option { display: block; }
 .heat-table tfoot td, .heat-table tfoot th { color: var(--g500); padding-top: 10px; border-top: 1px solid var(--g50); }
 .heat-table .total { font-weight: 600; color: var(--charcoal); }
 
+/* ---------------- customers page (Figma "Desktop - 17") */
+.customers-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+.customers-grid.with-panel { grid-template-columns: minmax(0, 1fr) 360px; }
+.customer-list { padding: 24px 24px 16px; }
+.customer-list .table-head { padding: 0 0 14px; }
+.cl { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 60px 70px 80px minmax(0, 1.3fr);
+      gap: 12px; align-items: center; min-height: 64px; padding: 8px 12px; border-bottom: 1px solid var(--g50);
+      border-radius: 12px; color: inherit; text-decoration: none; font-size: 14px; }
+.cl.th { min-height: 40px; color: var(--g500); font-size: 12px; letter-spacing: .02em; }
+a.cl:hover { background: var(--g50); }
+a.cl.on { background: var(--g50); box-shadow: inset 3px 0 0 var(--charcoal); }
+.cl .right { text-align: right; }
+.cl .cell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.small { font-size: 12px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tags .pill { min-width: 0; height: 26px; font-size: 12px; padding: 0 10px; }
+.customer-panel { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 16px; padding: 24px; }
+.panel-close { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border-radius: 50%; background: var(--g50); display: grid; place-items: center; color: var(--charcoal); }
+.cp-head { display: flex; gap: 14px; align-items: center; padding-right: 40px; }
+.cp-name { font-size: 18px; font-weight: 500; }
+.cp-figures { display: grid; grid-template-columns: 1fr 1fr; background: var(--g50); border-radius: 14px; }
+.cp-figures > div { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.cp-figures > div + div { border-left: 1px solid var(--white); }
+.cp-figures .mid { font-size: 22px; letter-spacing: 0; }
+.cp-figures small { font-size: 11px; color: var(--g500); }
+.cp-facts { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--g50); font-size: 13px; color: var(--g800); }
+.cp-sub { font-size: 14px; font-weight: 500; color: var(--g500); margin-top: 4px; }
+.cp-orders { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }
+.cp-orders li { padding: 12px 0; border-bottom: 1px solid var(--g50); display: flex; flex-direction: column; gap: 6px; }
+.cp-order-top { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.cp-order-top small { font-size: 11px; color: var(--g500); }
+.cp-form { display: flex; flex-direction: column; gap: 14px; }
+.cp-form label:not(.choice) { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--g500); }
+.cp-form input[type=text], .cp-form input[type=tel], .cp-form select, .cp-form textarea {
+  padding: 10px 12px; border-radius: 12px; border: 1px solid var(--g100); background: var(--white); font: inherit; font-size: 14px; color: var(--charcoal); }
+.cp-form textarea { resize: vertical; min-height: 64px; }
+.cp-form input:focus, .cp-form select:focus, .cp-form textarea:focus { outline: 2px solid var(--g200); border-color: transparent; }
+.cp-check { border: 0; margin: 0; padding: 14px; border-radius: 14px; background: var(--yellow-bg); display: flex; flex-direction: column; gap: 8px; }
+.cp-check legend { float: left; font-size: 13px; font-weight: 500; color: var(--g800); }
+.cp-check legend + * { clear: both; }
+.cp-details { border-top: 1px solid var(--g50); padding-top: 12px; display: flex; flex-direction: column; gap: 12px; }
+.cp-details summary { cursor: pointer; font-size: 13px; color: var(--g500); }
+.cp-details[open] summary { margin-bottom: 4px; }
+
+/* routes card on the Riders page */
+.routes .table-head { padding: 0 0 16px; align-items: flex-start; gap: 16px; }
+.route-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.route-card { background: var(--g50); border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.route-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.route-card .chips { margin-top: 0; }
+.route-card .chip { background: var(--white); }
+.route-history ul { margin: 6px 0 0; padding-left: 18px; color: var(--g500); }
+
 /* ---------------- help: ⓘ hints, "What does this mean?" panel, guided tour */
 .hint-dot { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-left: 4px; padding: 0; vertical-align: 1px;
             border: 1.5px solid currentColor; border-radius: 50%; background: transparent; color: var(--g400);
@@ -638,6 +691,8 @@ a.menu-option { display: block; }
   .side-cards { max-width: none; flex-basis: 100%; }
   .hbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name value" "track track"; gap: 4px 12px; margin-bottom: 6px; }
   .hbar-name { grid-area: name; } .hbar-value { grid-area: value; } .hbar-track { grid-area: track; }
+  .customers-grid.with-panel { grid-template-columns: minmax(0, 1fr); }
+  .customer-panel { order: -1; position: relative; top: 0; }
 }
 
 @media (max-width: 900px) {
@@ -677,6 +732,16 @@ a.menu-option { display: block; }
   .st { min-width: 640px; }
   .pl { min-width: 620px; }
   .pl.lean { min-width: 420px; }
+
+  /* Customers: one card per customer */
+  .customer-list { padding: 12px; }
+  .cl.th { display: none; }
+  .cl { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "cust spent" "rider orders" "tags last";
+        gap: 6px 10px; padding: 14px; margin-bottom: 8px; border: 1px solid var(--g100); border-radius: 16px; }
+  .cl .cust { grid-area: cust; } .cl > :nth-child(2) { grid-area: rider; color: var(--g500); font-size: 13px; }
+  .cl > :nth-child(3) { grid-area: orders; font-size: 13px; } .cl > :nth-child(3)::after { content: " orders"; color: var(--g500); }
+  .cl > :nth-child(4) { grid-area: last; text-align: right; font-size: 13px; } .cl > :nth-child(5) { grid-area: spent; font-weight: 600; }
+  .cl .tags { grid-area: tags; }
 }
 
 @media (max-width: 700px) {

@@ -34,7 +34,8 @@
           <span>{{ icon('price') }}<span class="label">Prices</span></span></a>
         <a class="menu-item{% if active == 'riders' %} active{% endif %}" href="/riders"{% if active == 'riders' %} aria-current="page"{% endif %} title="Riders">
           <span>{{ icon('rider') }}<span class="label">Riders</span></span>{% if nav.waiting_rider %}<span class="count todo" title="{{ nav.waiting_rider }} orders waiting for a rider">{{ nav.waiting_rider }}</span>{% endif %}</a>
-        <span class="menu-item soon" title="Customers (coming soon)"><span>{{ icon('customers') }}<span class="label">Customers</span></span>{% if nav.customers_owing %}<span class="count alert" title="{{ nav.customers_owing }} customers who still owe money">{{ nav.customers_owing }}</span>{% endif %}</span>
+                <a class="menu-item{% if active == 'customers' %} active{% endif %}" href="/customers"{% if active == 'customers' %} aria-current="page"{% endif %} title="Customers">
+          <span>{{ icon('customers') }}<span class="label">Customers</span></span>{% if nav.customers_owing %}<span class="count alert" title="{{ nav.customers_owing }} customers who still owe money">{{ nav.customers_owing }}</span>{% endif %}</a>
       </nav>
     </div>
     <div class="user-sheet">

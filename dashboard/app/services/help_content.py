@@ -55,14 +55,22 @@ HINTS = {
     "riders.incentive": ("all", "How riders are rewarded is not decided yet. It will show here once it is."),
     "riders.grid": ("all", "Darker cell = more orders. The lime-outlined column is still running."),
     "riders.waiting": ("all", "Orders that have no rider. Tap one to open it in Today’s check and pick a rider."),
+    "riders.routes": ("all", "A route is a set of milk points one rider covers. When a new rider takes over, pick a ‘From’ date: earlier days keep the rider they had."),
+
+    # ---- Customers
+    "customers.tabs": ("all", "Each number counts the customers that match your search. Owes money = delivered orders paid short or not recorded (discounts left out)."),
+    "customers.spent": ("all", "Spent = delivered orders with an M-Pesa code. Paid (in the panel) = money recorded as received."),
+    "customers.tags": ("all", "Up to two tags per customer; open a customer to see them all. Tap ‘What does this mean?’ for each tag."),
+    "customers.check": ("editor", "Two or more customers use this phone number. Decide: Same person (one farmer with two IDs) or Shared phone (different people). Nothing is merged; the choice is logged."),
+    "customers.milk_point": ("editor", "Where the customer collects milk. Milk points and routes are set up on the Riders page by an admin."),
 }
+
 
 # ================================================================ "WHAT DOES THIS MEAN?" PANEL
 # sample: a small HTML example drawn with the page's own styles (static, written here, safe to show)
 _EVERY_PAGE = [
     ("all", '<span class="count todo">6</span>', "Lime number in the menu", "Something to do, e.g. today’s orders not delivered yet."),
     ("all", '<span class="count alert">3</span>', "Red number in the menu", "A problem to check, e.g. payment issues or negative stock."),
-    ("all", '<span class="menu-sample soon">Customers</span>', "Faded menu item", "That page is coming soon."),
     ("all", '<span class="hint-dot static">i</span>', "ⓘ", "Hover or tap for a short explanation."),
 ]
 
@@ -114,6 +122,16 @@ LEGEND = {
         ("all", '<span class="pill blue">Scheduled</span>', "Scheduled", "A price that starts on a future date."),
         ("money", '<span class="bar-sample grey"></span>', "Grey chart row", "Not sold in the pilot yet."),
     ],
+    "customers": [
+        ("all", '<span class="pill dot red">Owes</span>', "Owes", "Has delivered orders paid short or not recorded. Discounts don’t count."),
+        ("all", '<span class="pill dot yellow">To check</span>', "To check", "Shares a phone number with another customer and nobody has decided yet: Same person or Shared phone."),
+        ("all", '<span class="pill dot green">Come back</span>', "Come back", "Ordered on 2 or more different days. Several orders on one day count as one visit."),
+        ("all", '<span class="pill dot gray">Not a farmer</span>', "Not a farmer", "Buys from us but is not a dairy farmer. Set by hand."),
+        ("all", '<span class="pill dot gray">Also a rider</span>', "Also a rider", "Their phone number is a rider’s number."),
+        ("all", '<span class="pill dot gray">Shared phone</span>', "Shared phone", "Another customer uses the same number."),
+        ("all", '<span class="pill dot gray">No phone</span>', "No phone", "No number yet. Left out of the Customers count on Statistics until we have one."),
+        ("all", '<span class="row-sample target">FRM-014</span>', "Highlighted row", "The customer open in the side panel."),
+    ],
     "riders": [
         ("all", '<span class="chip">9 delivered</span>', "Grey chips", "Delivered, cancelled and phone orders in the period."),
         ("all", '<span class="mb-sample"></span>', "Grey bar", "Orders in that day, week or month."),
@@ -150,7 +168,7 @@ TOURS = {
     "stats": [
         ("all", "period", "Pick a period", "Day, Week, Month, Year, All time or your own dates."),
         ("all", "chart", "Sales over time", "Switch between Sales, Margin and Orders. ↗ ↘ compare with the period just before."),
-        ("all", "side", "Key numbers", "Average margin, orders, customers and issues for the period."),
+        ("all", "side", "Key numbers","Average margin, orders, customers (different phone numbers) and issues for the period." ),
         ("all", "units", "What sold", "Dark bars are the 2 best sellers. Items not sold are listed underneath."),
         ("all", "riders", "Riders", "Orders and sales per rider."),
     ],
@@ -173,6 +191,15 @@ TOURS = {
         ("all", "bars", "Orders over time", "Lime = still running. Dashed = still to come."),
         ("admin", "menu", "Edit or retire", "Change a name or phone, or retire a rider. Their past orders stay."),
         ("all", "grid", "Everyone side by side", "Darker cells = more orders."),
+        ("all", "routes", "Routes", "Each route, its rider since when, and its milk points."),
+        ("admin", "route", "Change a route", "Give it a new rider from a date, add a milk point, or remove it."),
+    ],
+    "customers": [
+        ("all", "tabs", "Lists", "All, Come back, Owes money, To check and Not a farmer. The numbers follow your search."),
+        ("all", "search", "Find a customer", "By name, ID, milk point, route or rider."),
+        ("all", "row", "Open a customer", "Tap a row to see their orders and details on the right."),
+        ("all", "panel", "The customer", "Orders, spent and paid, every order with its payment, and the note."),
+        ("editor", "check", "Same phone", "When customers share a number, decide Same person or Shared phone. Nothing is merged."),
     ],
 }
 

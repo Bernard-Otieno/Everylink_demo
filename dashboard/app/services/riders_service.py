@@ -25,6 +25,8 @@ class RidersView:
     grid: list[dict] = field(default_factory=list)     # one row per rider for the week grid
     totals: list[int] = field(default_factory=list)    # "All riders" row
     grid_max: int = 1
+    routes: list[dict] = field(default_factory=list)   # the Routes card: rider now, history, milk points
+    riders: list[dict] = field(default_factory=list)   # active riders, for "Rider from" (admins)
 
 
 def _buckets(start: date, end: date, today: date) -> tuple[list[dict], str]:
@@ -92,8 +94,10 @@ def load_riders(user: User, key: str, on: str | None = None,
         waiting=lambda: supabase.select_range(        # only orders with no rider (not cancelled)
             user.token, "v_orders", "order_id,order_date,farmer_name", "order_date",
             start.isoformat(), end.isoformat(), order="order_date,order_id",
-            where={"rider_id": "is.null", "status": "neq.cancelled"}),
+                       where={"rider_id": "is.null", "status": "neq.cancelled"}),
+        routes=lambda: supabase.select(user.token, "v_routes", "*", order="name"),
     )
+    view.routes = got["routes"]
 
     # ---- 2. orders per rider per bar
     view.buckets, view.unit = _buckets(start, full_end if key != "all" else end, today)   # whole period, future bars empty
@@ -122,6 +126,18 @@ def load_riders(user: User, key: str, on: str | None = None,
     view.totals = [sum(col) for col in zip(*(r["counts"] for r in view.grid))] if view.grid else []
     view.grid_max = max((n for r in view.grid for n in r["counts"]), default=1) or 1
 
+    # ---- 5. routes: who covers each one now, since when, and its milk points
+    view.riders = [{"rider_id": c["rider_id"], "name": c["name"]} for c in view.cards if not c["retired"]]
+
+    def since(d: str) -> str:                          # "16 Nov", or "21 Dec 2025" when not this year
+        day = date.fromisoformat(d)
+        return short_date(day) + ("" if day.year == today.year else f" {day.year}")
+    for r in view.routes:
+        r["from_label"] = since(r["rider_from"]) if r.get("rider_from") else ""
+        r["history"] = [h | {"from_label": since(h["from"])} for h in (r.get("history") or [])]
+        r["milk_points"] = r.get("milk_points") or []
+    return view
+
     return view
 
 
@@ -138,6 +154,42 @@ def save_rider(user: User, rider_id: str | None, name: str, phone: str) -> str:
     if not rows:
         raise ValueError("Only an admin can change riders.")
     return rows[0]["rider_id"]
+
+def add_route(user: User, name: str, rider_id: str, from_date: str) -> str:
+    """'Add route': the route and, if picked, its first rider. Admins only (RLS)."""
+    name = " ".join(name.split())
+    if not name:
+        raise ValueError("Give the route a name.")
+    rows = supabase.insert(user.token, "routes", {"name": name}, "route_id", reason="New route")
+    if not rows:
+        raise ValueError("Only an admin can add routes.")
+    if rider_id:
+        set_route_rider(user, rows[0]["route_id"], rider_id, from_date)
+    return rows[0]["route_id"]
+
+
+def set_route_rider(user: User, route_id: str, rider_id: str, from_date: str) -> None:
+    """A rider covers the route from a date. Earlier days keep the rider they had."""
+    if not rider_id:
+        raise ValueError("Pick a rider.")
+    values = {"route_id": route_id, "rider_id": rider_id}
+    if from_date:
+        values["from_date"] = from_date
+    supabase.insert(user.token, "route_riders", values, "route_rider_id", reason="Route rider")
+
+
+def add_milk_point(user: User, route_id: str, name: str) -> None:
+    name = " ".join(name.split())
+    if not name:
+        raise ValueError("Give the milk point a name.")
+    supabase.insert(user.token, "milk_points", {"name": name, "route_id": route_id}, "point_id", reason="New milk point")
+
+
+def hide(user: User, table: str, record_id: str, reason: str) -> None:
+    """Remove a route, a milk point or a rider change (hidden, not deleted; a reason is required)."""
+    if table not in ("routes", "milk_points", "route_riders"):
+        raise ValueError("That cannot be removed here.")
+    supabase.rpc(user.token, "void_record", {"p_table": table, "p_id": record_id, "p_reason": reason})
 
 
 def retire_rider(user: User, rider_id: str, reason: str, back: bool = False) -> None:

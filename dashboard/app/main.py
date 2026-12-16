@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from .config import check_settings
-from .routers import auth, stats, today, stock, orders, prices, riders
+from .routers import auth, customers, stats, today, stock, orders, prices, riders
 from .services.security import setup_security
 from .services.nav_service import setup_nav_cache
 from .services.timing import setup_timing
@@ -27,3 +27,4 @@ app.include_router(stock.router)
 app.include_router(orders.router)
 app.include_router(prices.router)
 app.include_router(riders.router)
+app.include_router(customers.router)
