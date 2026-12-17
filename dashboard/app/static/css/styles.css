@@ -859,3 +859,13 @@ fieldset.field-bad { border-radius: 12px; outline: 2px solid var(--red); outline
 .field-msg p { margin: 0; }
 .field-fixes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .field-fixes .btn { height: 32px; padding: 0 12px; font-size: 13px; color: var(--charcoal); }
+
+/* "Leave without saving?" box */
+.leave-box { width: min(400px, calc(100vw - 32px)); padding: 24px; border: 0; border-radius: 20px; background: var(--white);
+             color: var(--charcoal); box-shadow: 0 20px 40px rgba(20, 26, 27, .25); }
+.leave-box::backdrop { background: rgba(20, 26, 27, .45); }
+.leave-title { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
+.leave-text { margin: 0; font-size: 14px; color: var(--g500); line-height: 1.45; }
+.leave-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.leave-actions .btn { height: 44px; }
+.leave-actions .btn.white { border: 1px solid var(--g100); }
