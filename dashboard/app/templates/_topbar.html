@@ -1,4 +1,4 @@
-{# Top bar for pages without a date switcher. Needs: today (date), now (datetime) #}
+{# Top bar for pages without a date switcher. Needs: today (date) #}
 {% from "_icons.html" import icon %}
 <header class="topbar">
   <div></div>
@@ -7,13 +7,6 @@
       <div class="date-line"><span>Today</span><span>{{ today.strftime('%Y.%m.%d.') }}</span></div>
       <div class="date-line"><span>Latest update</span><span>{{ now.strftime('%Y.%m.%d. %H:%M') }}</span></div>
     </div>
-    <div class="hub">
-      <div class="hub-dot" aria-hidden="true"></div>
-      <div>
-        <p class="hub-name">Kilgoris hub</p>
-        <p class="hub-team">Field team</p>
-      </div>
-      {{ icon('down', 20) }}
-    </div>
+    {% include "_hub.html" %}
   </div>
 </header>

@@ -78,7 +78,7 @@ function setupSearch() {
 function setupDateJump() {
   // Picking a date in the calendar opens that day straight away
   document.querySelectorAll(".js-autosubmit").forEach(i =>
-    i.addEventListener("change", () => i.form.submit()));
+    i.addEventListener("change", () => i.form.requestSubmit()));
 }
 
 
