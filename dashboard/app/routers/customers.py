@@ -6,6 +6,7 @@ from fastapi.responses import RedirectResponse
 
 from ..services import customers_service as svc
 from ..services.today_service import EAT, today_eat
+from ..services.messages import saved,not_saved
 from ..session import User, check_csrf, csrf_token, flash, pop_flash, require_editor, require_user
 from ..supabase import SupabaseError
 from ..templating import templates
@@ -36,7 +37,7 @@ async def save_customer(request: Request, farmer_id: str, user: User = Depends(r
     back = form.get("back") if (form.get("back") or "").startswith("/customers") else f"/customers?c={farmer_id}"
     try:
         svc.save_customer(user, farmer_id, form)
-        flash(request, f"{farmer_id} saved.", "ok")
+        saved(request, user, f"{farmer_id} saved.", "farmers", farmer_id)
     except SupabaseError as e:
         flash(request, str(e), "error")
     return RedirectResponse(back, status_code=303)

@@ -1,0 +1,22 @@
+{# Messages after a save.
+   Saved: dark toast at the bottom, fades after 5 s (stays while the mouse is on it). Admins get Undo.
+   Not saved: red message at the field that needs fixing (messages.js), or at the top if no field matches. #}
+{% from "_icons.html" import icon %}
+{% if flash and flash.kind == 'ok' %}
+<div class="toast" role="status">
+  <span class="toast-check" aria-hidden="true">{{ icon('check', 16) }}</span>
+  <span class="toast-text">{{ flash.message }}</span>
+  {% if flash.undo %}
+  <form method="post" action="{{ flash.undo.action }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% for k, v in flash.undo.fields.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <input type="hidden" name="back" value="{{ request.url.path }}{{ '?' ~ request.url.query if request.url.query }}">
+    <button class="toast-undo" type="submit" data-busy="Undoing…">Undo</button>
+  </form>
+  {% endif %}
+  <i class="toast-line" aria-hidden="true"></i>
+</div>
+{% elif flash %}
+<div class="banner error" role="alert"{% if flash.at %} data-at-field{% endif %}><span>{{ flash.message }}</span></div>
+{% if flash.at %}<script type="application/json" id="field-error">{{ flash.at | tojson }}</script>{% endif %}
+{% endif %}

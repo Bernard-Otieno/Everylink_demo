@@ -43,9 +43,7 @@
       {% endif %}
     </section>
 
-    {% if flash %}
-    <div class="banner {{ 'error' if flash.kind == 'error' else 'ok' }}" role="status"><span>{{ flash.message }}</span></div>
-    {% endif %}
+    {% include "_toast.html" %}
 
     {# ---------------------------------------------------------------- period picker (same as Statistics) #}
     <div class="period-row" data-tour="period">

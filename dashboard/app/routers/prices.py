@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse, Response
 
 from ..services import prices_service as svc
+from ..services.messages import saved, not_saved
 from ..services.today_service import EAT, today_eat
 from ..session import User, check_csrf, csrf_token, flash, pop_flash, require_admin, require_user
 from ..supabase import SupabaseError
@@ -36,12 +37,12 @@ async def change_price(request: Request, user: User = Depends(require_admin)):
         price_id = svc.set_price(user, form)
         flash(request, f"Price saved ({price_id}). Orders already placed keep their old price.", "ok")
     except (ValueError, KeyError):
-        flash(request, "Selling and buying prices must be numbers.", "error")
+        not_saved(request, "Selling and buying prices must be numbers.", "error")
     except SupabaseError as e:
         if str(e).startswith("Already scheduled"):
             request.session["price_pending"] = {k: v for k, v in form.items() if k != "csrf"} | {"message": str(e)}
         else:
-            flash(request, str(e), "error")
+            not_saved(request, e)
     return RedirectResponse(f"/prices?item={form.get('good_id', '')}", status_code=303)
 
 

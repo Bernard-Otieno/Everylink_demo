@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse, Response
 
 from ..services import today_service as svc
+from ..services.messages import saved,not_saved
 from ..session import (User, check_csrf, csrf_token, flash, pop_flash,
                        require_editor, require_user,  require_admin)
 from ..supabase import SupabaseError
@@ -45,7 +46,7 @@ async def add_order(request: Request, user: User = Depends(require_editor)):
     data["item_qty"] = form.getlist("item_qty")
     try:
         order_id = svc.create_order(user, data)
-        flash(request, f"Order {order_id} saved.", "ok")
+        saved(request, user, f"Order {order_id} saved.", "orders", order_id)
     except SupabaseError as e:
         flash(request, str(e), "error")
     return _back(data.get("date", ""))
@@ -69,7 +70,7 @@ def change_rider(request: Request, order_id: str, rider_id: str = Form(...), dat
     """Driver dropdown (admins only)."""
     try:
         if svc.change_rider(user, order_id, rider_id, reason):
-            flash(request, f"{order_id} moved to another rider.", "ok")
+            saved(request, user, f"{order_id} moved to another rider.", "orders", order_id)
         else:
             flash(request, "That order can't be moved. Ask an admin.", "error")
     except SupabaseError as e:
@@ -84,7 +85,7 @@ def change_status(request: Request, order_id: str, status: str = Form(...), date
     """Delivery pill popup (admins)."""
     try:
         svc.set_status(user, order_id, status, reason)
-        flash(request, f"{order_id} is now {svc.DELIVERY_LABELS.get(status, status).lower()}.", "ok")
+        saved(request, user, f"{order_id} is now {svc.DELIVERY_LABELS.get(status, status).lower()}.", "orders", order_id)
     except SupabaseError as e:
         flash(request, str(e), "error")
     return _back(date)
@@ -96,7 +97,7 @@ def add_payment(request: Request, order_id: str, amount_paid: float = Form(...),
     """'Save payment' in the payment popup."""
     try:
         svc.record_payment(user, order_id, amount_paid, mpesa_code)
-        flash(request, f"Payment saved on {order_id}.", "ok")
+        saved(request, user, f"Payment saved on {order_id}.", "orders", order_id)
     except SupabaseError as e:
         flash(request, str(e), "error")
     return _back(date)

@@ -826,3 +826,36 @@ a.cl.on { background: var(--g50); box-shadow: inset 3px 0 0 var(--charcoal); }
   .load-bar::after { animation: none; left: 0; width: 100%; }
   .btn.busy::before { animation: none; }
 }
+
+/* "Saved" toast: dark, bottom centre, fades after 5 s (waits while the mouse or keyboard is on it) */
+.toast { position: fixed; z-index: 150; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center;
+         gap: 12px; max-width: min(560px, calc(100vw - 32px)); padding: 14px 18px; border-radius: 16px; overflow: hidden;
+         background: var(--charcoal); color: var(--white); font-size: 14px; box-shadow: 0 12px 32px rgba(20, 26, 27, .28);
+         animation: toast-in .25s ease-out, toast-out .4s ease-in 5s forwards; }
+.toast:hover, .toast:focus-within, .toast:hover .toast-line, .toast:focus-within .toast-line { animation-play-state: paused; }
+.toast-check { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px;
+               border-radius: 50%; background: var(--lime); color: var(--charcoal); }
+.toast-text { flex: 1; line-height: 1.4; }
+.toast form { margin: 0; }
+.toast-undo { background: none; border: 0; padding: 4px 6px; color: var(--lime); font: inherit; font-weight: 700; cursor: pointer;
+              text-decoration: underline; text-underline-offset: 3px; }
+.toast-undo:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; border-radius: 6px; }
+.toast-line { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--lime);
+              transform-origin: left; animation: toast-line 5s linear forwards; }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } }
+@keyframes toast-out { to { opacity: 0; visibility: hidden; transform: translate(-50%, 12px); } }
+@keyframes toast-line { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: toast-out 0s 5s forwards; }
+  .toast-line { animation: none; }
+}
+
+/* "Not saved" at the field: red outline, the reason, and buttons that fix it */
+.banner[hidden] { display: none; }
+input.field-bad, select.field-bad, textarea.field-bad { border-color: var(--red) !important; box-shadow: 0 0 0 3px rgba(232, 55, 55, .15); }
+fieldset.field-bad { border-radius: 12px; outline: 2px solid var(--red); outline-offset: 4px; }
+.field-msg { grid-column: 1 / -1; margin: 8px 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--red-bg);
+             color: #B42323; font-size: 13px; line-height: 1.4; }
+.field-msg p { margin: 0; }
+.field-fixes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.field-fixes .btn { height: 32px; padding: 0 12px; font-size: 13px; color: var(--charcoal); }

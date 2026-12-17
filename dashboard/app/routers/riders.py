@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Form, Query, Request
 from fastapi.responses import RedirectResponse
 
 from ..services import riders_service as svc
+from ..services.messages import saved, not_saved
 from ..services.stats_service import PERIODS
 from ..services.today_service import EAT, today_eat
 from ..session import User, check_csrf, csrf_token, flash, pop_flash, require_admin, require_user
@@ -41,7 +42,7 @@ def add_rider(request: Request, name: str = Form(""), phone: str = Form(""), bac
     """'Add New Rider'."""
     try:
         rider_id = svc.save_rider(user, None, name, phone)
-        flash(request, f"{' '.join(name.split())} added ({rider_id}).", "ok")
+        saved(request, user, f"{' '.join(name.split())} added ({rider_id}).", "riders", rider_id)
     except (ValueError, SupabaseError) as e:
         flash(request, str(e), "error")
     return _back(back)
@@ -53,7 +54,7 @@ def edit_rider(request: Request, rider_id: str, name: str = Form(""), phone: str
     """'Edit' on a rider card."""
     try:
         svc.save_rider(user, rider_id, name, phone)
-        flash(request, "Rider details saved.", "ok")
+        saved(request, user, "Rider details saved.", "riders", rider_id)
     except (ValueError, SupabaseError) as e:
         flash(request, str(e), "error")
     return _back(back)
@@ -65,7 +66,8 @@ def retire(request: Request, rider_id: str, reason: str = Form(""), restore: str
     """'Retire' or 'Bring back' on a rider card."""
     try:
         svc.retire_rider(user, rider_id, reason, restore == "yes")
-        flash(request, "Rider brought back." if restore == "yes" else "Rider retired. Their orders stay as they are.", "ok")
+        saved(request, user, "Rider brought back." if restore == "yes" else "Rider retired. Their orders stay as they are.",
+              "riders", rider_id)
     except SupabaseError as e:
         flash(request, str(e), "error")
     return _back(back)
@@ -80,7 +82,7 @@ def add_route(request: Request, name: str = Form(""), rider_id: str = Form(""), 
     """'Add route'."""
     try:
         route_id = svc.add_route(user, name, rider_id, from_date)
-        flash(request, f"Route added ({route_id}). Now add its milk points.", "ok")
+        saved(request, user, f"Route added ({route_id}). Now add its milk points.", "routes", route_id)
     except (ValueError, SupabaseError) as e:
         flash(request, str(e), "error")
     return _back(back)
@@ -116,7 +118,7 @@ def remove(request: Request, table: str, record_id: str, reason: str = Form(""),
     """Remove a route, milk point or rider change (hidden, not deleted)."""
     try:
         svc.hide(user, table, record_id, reason)
-        flash(request, "Removed. An admin can bring it back from the change log.", "ok")
+        saved(request, user, "Removed.", table, record_id)
     except (ValueError, SupabaseError) as e:
         flash(request, str(e), "error")
     return _back(back)

@@ -6,6 +6,7 @@ from fastapi.responses import RedirectResponse, Response
 
 from ..services import orders_service as svc
 from ..services.today_service import EAT, today_eat
+from ..services.messages import saved, not_saved
 from ..session import User, check_csrf, csrf_token, flash, pop_flash, require_admin, require_editor, require_user
 from ..supabase import SupabaseError
 from ..templating import templates
@@ -47,10 +48,10 @@ async def save_order(request: Request, order_id: str, user: User = Depends(requi
     back = form.get("back") if (form.get("back") or "").startswith("/orders") else "/orders"
     try:
         svc.save_order(user, order_id, form)
-        flash(request, f"{order_id} saved.", "ok")
+        saved(request, user, f"{order_id} saved.", "orders", order_id)
         return RedirectResponse(back, status_code=303)
     except (ValueError, KeyError):
-        flash(request, "Amount received must be a number.", "error")
+        not_saved(request, "Amount received must be a number.", "error")
     except SupabaseError as e:
         if "Someone changed" in str(e):          # show their change; don't put old typing over it
             flash(request, f"Someone changed {order_id} while you were editing. Below is the latest: make your change again.", "error")

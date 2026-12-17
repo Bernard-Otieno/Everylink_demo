@@ -36,9 +36,7 @@
       {% endif %}
     </section>
 
-    {% if flash %}
-    <div class="banner {{ 'error' if flash.kind == 'error' else 'ok' }}" role="status"><span>{{ flash.message }}</span></div>
-    {% endif %}
+    {% include "_toast.html" %}
     {% if error %}<div class="banner error" role="alert">{{ error }}</div>{% endif %}
 
     {# ---------------------------------------------------------------- tabs + driver + dates #}

@@ -46,17 +46,7 @@
       <a class="btn white" href="/today/export.csv?date={{ d }}">{{ icon('export', 16) }}Export CSV</a>
     </section>
 
-    {% if flash %}
-    <div class="banner {{ 'error' if flash.kind == 'error' else 'ok' }}" role="status">
-      <span>{{ flash.message }}</span>
-      {% if flash.undo %}
-      <form method="post" action="/today/orders/{{ flash.undo.order_id }}/restore">
-        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="date" value="{{ d }}">
-        <button class="link" type="submit">Undo</button>
-      </form>
-      {% endif %}
-    </div>
-    {% endif %}
+    {% include "_toast.html" %}
     {% if error %}<div class="banner error" role="alert">{{ error }}</div>{% endif %}
 
     {# ---------------------------------------------------------------- summary cards #}

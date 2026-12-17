@@ -4,6 +4,7 @@ from datetime import datetime
 
 from ..services import stock_service as svc
 from ..services.today_service import EAT, today_eat
+from ..services.messages import saved,not_saved
 from ..session import User, check_csrf, csrf_token, flash, pop_flash, require_admin, require_user
 from ..supabase import SupabaseError
 from ..templating import templates
@@ -35,9 +36,9 @@ async def record_purchase(request: Request, user: User = Depends(require_admin))
     form = dict(await request.form())
     try:
         log_id = svc.record_purchase(user, form)
-        flash(request, f"Purchase {log_id} saved.", "ok")
+        saved(request, user, f"Purchase {log_id} saved.", "stock_log", log_id)
     except (SupabaseError, ValueError, KeyError) as e:
-        flash(request, str(e) if isinstance(e, SupabaseError) else "Please fill in item, quantity and amount.", "error")
+        not_saved(request, str(e) if isinstance(e, SupabaseError) else "Please fill in item, quantity and amount.", "error")
     return _back()
 
 
@@ -47,7 +48,7 @@ def adjust(request: Request, good_id: str = Form(...), change: int = Form(...), 
     """'Adjust stock' form: + found, - lost or damaged."""
     try:
         log_id = svc.adjust_stock(user, good_id, change, reason)
-        flash(request, f"Adjustment {log_id} saved.", "ok")
+        saved(request, user, f"Adjustment {log_id} saved.", "stock_log", log_id)
     except SupabaseError as e:
         flash(request, str(e), "error")
     return _back()
@@ -59,11 +60,11 @@ def reorder(request: Request, good_id: str, level: str = Form(""), user: User = 
     try:
         value = int(level) if level.strip() else None
         if svc.set_reorder_level(user, good_id, value):
-            flash(request, "Reorder level saved.", "ok")
+            saved(request, user, "Reorder level saved.", "goods", good_id)
         else:
             flash(request, "That item can't be changed.", "error")
     except ValueError:
-        flash(request, "Reorder level must be a whole number.", "error")
+        not_saved(request, "Reorder level must be a whole number.", "error")
     except SupabaseError as e:
         flash(request, str(e), "error")
     return _back()
