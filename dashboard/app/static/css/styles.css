@@ -869,3 +869,46 @@ fieldset.field-bad { border-radius: 12px; outline: 2px solid var(--red); outline
 .leave-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .leave-actions .btn { height: 44px; }
 .leave-actions .btn.white { border: 1px solid var(--g100); }
+
+/* 404 and 500 pages: the route picture on the left, what to do on the right */
+.oops { min-height: 100vh; box-sizing: border-box; padding: 40px 48px; display: flex; flex-direction: column; gap: 28px; }
+.oops .brand { padding: 0; }
+.oops-card { flex: 1; display: flex; border-radius: 28px; overflow: hidden; background: var(--white); }
+.oops-route { width: 44%; max-width: 560px; flex: none; box-sizing: border-box; padding: 36px; background: var(--charcoal);
+              display: flex; flex-direction: column; justify-content: space-between; gap: 20px; }
+.oops-route svg { width: 100%; height: auto; font-family: "DM Sans", sans-serif; }
+.oops-kicker { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; color: #909798; }
+.oops-text .oops-kicker { font-size: 14px; font-weight: 700; color: var(--g500); }
+.oops-note { margin: 0; font-size: 13px; color: #909798; }
+.oops-text { flex: 1; padding: 48px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.oops-text h1 { margin: 0; font-size: 40px; font-weight: 700; line-height: 1.1; }
+.oops-lead { margin: 0; max-width: 520px; font-size: 16px; line-height: 1.5; color: #5E6566; }
+.oops-small { margin: 4px 0 -8px; font-size: 13px; color: #5E6566; }
+.oops-stops { display: flex; flex-wrap: wrap; gap: 8px; }
+.oops-stops .stop { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 12px; border-radius: 20px;
+                    background: #F2F4F5; color: var(--charcoal); font-size: 14px; text-decoration: none; }
+.oops-stops .stop i { width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--charcoal); }
+.oops-stops .stop.first { background: var(--charcoal); color: var(--white); font-weight: 600; }
+.oops-stops .stop.first i { border: 0; background: var(--lime); }
+.oops-stops .stop:hover { background: var(--g100); }
+.oops-stops .stop.first:hover { background: var(--g850); }
+.oops-back { align-self: flex-start; margin-top: 4px; padding-bottom: 2px; font-size: 14px; color: var(--g800);
+             border-bottom: 1px solid #C7CBCC; text-decoration: none; }
+.oops-ticket { display: flex; align-self: flex-start; border-radius: 16px; background: var(--lime); overflow: hidden; }
+.oops-ticket-code { padding: 14px 20px; display: flex; flex-direction: column; gap: 2px; }
+.oops-ticket-code span { font-size: 12px; font-weight: 600; letter-spacing: .06em; color: var(--g800); }
+.oops-ticket-code strong { font-size: 40px; font-weight: 700; letter-spacing: .04em; line-height: 1.05; white-space: nowrap; }
+.oops-ticket-tell { max-width: 150px; margin: 10px 0; padding: 4px 20px; display: flex; align-items: center; font-size: 13px;
+                    color: var(--g800); border-left: 3px dashed rgba(20, 26, 27, .35); }
+.oops-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+.oops-actions .btn.white { border: 1px solid var(--g100); }
+@media (max-width: 900px) {
+  .oops { padding: 20px 16px; gap: 16px; }
+  .oops-card { flex-direction: column; border-radius: 20px; }
+  .oops-route { width: auto; max-width: none; padding: 24px; }
+  .oops-route svg { max-height: 220px; }
+  .oops-text { padding: 28px 24px; }
+  .oops-text h1 { font-size: 30px; }
+  .oops-ticket-code strong { font-size: 28px; }
+  .oops-ticket-tell { padding: 4px 14px; }
+}

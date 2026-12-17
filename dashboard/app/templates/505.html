@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Something broke · Everylink{% endblock %}
+{% block body %}
+<main class="oops">
+  <div class="brand"><div class="brand-logo"></div><span class="brand-name dark">Everylink</span></div>
+  <section class="oops-card">
+    {# the route, broken halfway #}
+    <div class="oops-route">
+      <p class="oops-kicker">TODAY’S ROUTE</p>
+      <svg viewBox="0 0 488 360" role="img" aria-label="A delivery route from the hub to the milk points, broken halfway">
+        <path d="M40 300 C 120 300, 120 200, 200 190" fill="none" stroke="#EBFA91" stroke-width="5" stroke-linecap="round"/>
+        <path d="M268 170 C 340 150, 330 70, 440 60" fill="none" stroke="#5E6566" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 14"/>
+        <path d="M214 176 l14 -14 M232 188 l18 -10 M222 200 l10 10" stroke="#F7BC55" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="40" cy="300" r="16" fill="#EBFA91"/><circle cx="40" cy="300" r="6" fill="#141A1B"/>
+        <circle cx="330" cy="118" r="9" fill="#31393A" stroke="#5E6566" stroke-width="3"/>
+        <circle cx="440" cy="60" r="9" fill="#31393A" stroke="#5E6566" stroke-width="3"/>
+        <text x="66" y="330" fill="#C7CBCC" font-size="14">Kilgoris hub</text>
+        <text x="350" y="146" fill="#737A7B" font-size="13">Milk point B</text>
+        <text x="380" y="40" fill="#737A7B" font-size="13">Milk point C</text>
+      </svg>
+      <p class="oops-note">The page stopped halfway. Your saved work never left the hub.</p>
+    </div>
+    {# what to do #}
+    <div class="oops-text">
+      <h1>We hit a bump on the route</h1>
+      <p class="oops-lead">Something broke on our side, not yours. If you were saving just now, open the page again to check it went through before you try again.</p>
+      <div class="oops-ticket">
+        <div class="oops-ticket-code"><span>ERROR CODE</span><strong>{{ code }}</strong></div>
+        <div class="oops-ticket-tell">Tell an admin if it keeps happening.</div>
+      </div>
+      <div class="oops-actions">
+        <a class="btn primary" href="{{ again }}">Try again</a>
+        <a class="btn white" href="/today">Go to Today’s check</a>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Page not found · Everylink{% endblock %}
+{% block body %}
+<main class="oops">
+  <div class="brand"><div class="brand-logo"></div><span class="brand-name dark">Everylink</span></div>
+  <section class="oops-card">
+    {# the route, complete; the page asked for is off it #}
+    <div class="oops-route">
+      <p class="oops-kicker">TODAY’S ROUTE</p>
+      <svg viewBox="0 0 488 360" role="img" aria-label="The delivery route with all its milk points, and a question-mark pin far away from it">
+        <path d="M40 310 C 110 310, 110 230, 180 220 S 260 160, 300 170 S 380 210, 420 150" fill="none" stroke="#EBFA91" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="40" cy="310" r="16" fill="#EBFA91"/><circle cx="40" cy="310" r="6" fill="#141A1B"/>
+        <circle cx="180" cy="220" r="9" fill="#141A1B" stroke="#EBFA91" stroke-width="4"/>
+        <circle cx="300" cy="170" r="9" fill="#141A1B" stroke="#EBFA91" stroke-width="4"/>
+        <circle cx="420" cy="150" r="9" fill="#141A1B" stroke="#EBFA91" stroke-width="4"/>
+        <text x="66" y="340" fill="#C7CBCC" font-size="14">Kilgoris hub</text>
+        <text x="150" y="252" fill="#909798" font-size="13">Point A</text>
+        <text x="272" y="202" fill="#909798" font-size="13">Point B</text>
+        <text x="392" y="182" fill="#909798" font-size="13">Point C</text>
+        <path d="M300 170 Q 260 110 160 70" fill="none" stroke="#5E6566" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/>
+        <path d="M140 20 a22 22 0 0 1 22 22 c0 16 -22 38 -22 38 s-22 -22 -22 -38 a22 22 0 0 1 22 -22z" fill="#F7BC55"/>
+        <text x="140" y="50" text-anchor="middle" fill="#141A1B" font-size="22" font-weight="700">?</text>
+      </svg>
+      <p class="oops-note">Every stop on the route is here. The one you asked for isn’t.</p>
+    </div>
+    {# what to do #}
+    <div class="oops-text">
+      <p class="oops-kicker">404</p>
+      <h1>This stop isn’t on our route</h1>
+      <p class="oops-lead">The link may have a typo, or the page has moved. Nothing you entered was lost.</p>
+      <p class="oops-small">Head to a stop that exists</p>
+      <nav class="oops-stops" aria-label="Pages">
+        {% for label, href in stops %}
+        <a class="stop{{ ' first' if loop.first }}" href="{{ href }}"><i aria-hidden="true"></i>{{ label }}</a>
+        {% endfor %}
+      </nav>
+      <a class="oops-back" href="{{ back }}">← Go back</a>
+    </div>
+  </section>
+</main>
+{% endblock %}
